@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="MemoCards — учебные карточки с формулами, интервальное повторение и учебные группы" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>MemoCards</title>
+    <script>
+      // Тема и цвет оформления применяются до загрузки приложения, чтобы не было вспышки другого цвета.
+      // Те же правила — в src/context/AppearanceContext.jsx.
+      (function () {
+        var root = document.documentElement;
+        try {
+          var saved = localStorage.getItem('memocards.theme') || 'system';
+          var dark = saved === 'dark' || (saved === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+          root.dataset.theme = dark ? 'dark' : 'light';
+          // «rose» — старое название вишнёвого оформления
+          var skin = localStorage.getItem('memocards.skin');
+          root.dataset.skin = skin === 'cherry' || skin === 'rose' ? 'cherry' : 'blue';
+        } catch (e) {
+          root.dataset.theme = 'light';
+          root.dataset.skin = 'blue';
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

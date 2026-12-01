@@ -1,0 +1,163 @@
+// Дизайн-токены в духе документации Anki (docs.ankiweb.net):
+// белый фон, тонкие светло-серые разделители, синие ссылки,
+// цвета состояний карточек как в самой Anki: новые — синие,
+// изучаемые — красные, к повторению — зелёные.
+//
+// Здесь — синий цвет оформления (он по умолчанию). Вишнёвый цвет (палитра напарника из Figma)
+// переопределяет цвета в _skins.scss; шкалы отступов и шрифтов общие.
+
+$bp-tablet: 640px;
+$bp-desktop: 1024px;
+$bp-wide: 1280px;
+
+$content-width: 760px;
+$sidebar-width: 272px;
+$toc-width: 220px;
+
+// системный шрифт — как в самой Anki: Segoe UI в Windows, SF Pro в macOS, Roboto в Android
+$font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+$font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+:root {
+  // ---------- шкалы (одни для всех оформлений) ----------
+  // отступы: вместо «магических» чисел в стилях
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  // размеры шрифта
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-base: 15px;
+  --fs-lg: 17px;
+  --fs-h3: 18px;
+  --fs-h2: 24px;
+  --fs-h1: 30px;
+  --fs-card: 22px; // текст карточки на экране повторения
+
+  // слои: кто поверх кого
+  --z-sidebar: 45;
+  --z-backdrop: 40;
+  --z-topbar: 30;
+  --z-menu: 40;
+  --z-dialog: 50;
+  --z-toast: 60;
+
+  // длительность переходов
+  --ease: 160ms ease;
+
+  // кружки-образцы в переключателе «Цвет» (Профиль → Оформление): не меняются вместе с оформлением
+  --swatch-blue: #2b74b9;
+  --swatch-cherry: #b23a48;
+
+  // ---------- цвета: светлая тема, синее оформление ----------
+  --page: #ffffff; // фон страницы (в вишнёвом оформлении отличается от --bg)
+  --bg: #ffffff; // поверхности: кнопки, поля, карточки
+  --bg-subtle: #f9fafb;
+  --bg-muted: #f2f4f6;
+  --border: #eceef1;
+  --border-strong: #dcdfe4;
+  --text: #404345;
+  --heading: #1c1d21;
+  --muted: #6c7075;
+  --nav: #525456;
+
+  // акцент: белый текст на нём и он сам на белом читаются с контрастом ≥ 4.5:1 (WCAG AA)
+  --primary: #2b74b9;
+  --primary-strong: #1f5f9c;
+  --primary-soft: rgba(43, 116, 185, 0.1);
+  --on-primary: #ffffff;
+
+  // состояния карточек (как в Anki); оттенки читаются на белом как текст
+  --new: #2563eb;
+  --learn: #dc2626;
+  --review: #15803d;
+
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --danger-border: #fecaca;
+  --success: #15803d;
+  --success-soft: #f0fdf4;
+  --success-border: #bbf7d0;
+  --warning: #b45309;
+  --warning-soft: #fffbeb;
+  --warning-border: #fde68a;
+  --info-soft: #eff6ff;
+  --info-border: #bfdbfe;
+
+  // календарь активности — зелёный, как в статистике Anki
+  --heat-0: #ebedf0;
+  --heat-1: #9be9a8;
+  --heat-2: #40c463;
+  --heat-3: #30a14e;
+  --heat-4: #216e39;
+
+  // шапка
+  --header-bg: rgba(255, 255, 255, 0.92);
+  --on-header: var(--heading); // текст в шапке
+  --header-btn: transparent; // фон круглых кнопок в шапке
+  --header-shadow: none;
+
+  --backdrop: rgba(15, 17, 20, 0.4);
+  --card-shadow: none; // тень «белых карточек» (есть только в вишнёвом оформлении)
+  --shadow: 0 1px 2px rgba(15, 17, 20, 0.05), 0 8px 24px rgba(15, 17, 20, 0.08);
+
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --header-h: 64px; // высота шапки: от неё отсчитываются липкие блоки (меню слева, оглавление)
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --page: #0b0c0f;
+  --bg: #0b0c0f;
+  --bg-subtle: #111317;
+  --bg-muted: #181b20;
+  --border: #1d2026;
+  --border-strong: #2a2e36;
+  --text: #c3c7cd;
+  --heading: #f3f4f6;
+  --muted: #8a8f96;
+  --nav: #a0a3a5;
+
+  --primary: #6bade8;
+  --primary-strong: #8cc1ef;
+  --primary-soft: rgba(107, 173, 232, 0.12);
+  --on-primary: #0b0c0f;
+
+  --new: #60a5fa;
+  --learn: #f87171;
+  --review: #4ade80;
+
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.08);
+  --danger-border: rgba(248, 113, 113, 0.35);
+  --success: #4ade80;
+  --success-soft: rgba(74, 222, 128, 0.08);
+  --success-border: rgba(74, 222, 128, 0.3);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.08);
+  --warning-border: rgba(251, 191, 36, 0.3);
+  --info-soft: rgba(107, 173, 232, 0.08);
+  --info-border: rgba(107, 173, 232, 0.3);
+
+  --heat-0: #161b22;
+  --heat-1: #0e4429;
+  --heat-2: #006d32;
+  --heat-3: #26a641;
+  --heat-4: #39d353;
+
+  --header-bg: rgba(11, 12, 15, 0.92);
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4);
+
+  color-scheme: dark;
+}

@@ -1,0 +1,136 @@
+@use '../tokens' as *;
+@use '../mixins' as *;
+
+// ---------- квиз ----------
+.quiz {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-8);
+  @include flex(column, flex-start, stretch, 18px);
+
+  &__progress {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--bg-muted);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+  }
+
+  &__meta {
+    @include flex(row, space-between, center, var(--space-3));
+    font-size: var(--fs-md);
+    color: var(--muted);
+  }
+
+  &__prompt {
+    @include card-box;
+    padding: var(--space-5) 20px;
+    text-align: center;
+    font-size: 20px;
+    color: var(--heading);
+  }
+
+  &__nav {
+    @include flex(row, space-between, center, var(--space-3), wrap);
+  }
+}
+
+.choices {
+  @include flex(column, flex-start, stretch, var(--space-2));
+}
+
+.choice {
+  @include reset-button;
+  @include flex(row, flex-start, center, var(--space-3));
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  text-align: left;
+  color: var(--heading);
+  transition:
+    border-color var(--ease),
+    background-color var(--ease);
+
+  &:hover {
+    border-color: var(--primary);
+  }
+
+  &__key {
+    @include flex(row, center, center);
+    flex: 0 0 26px;
+    height: 26px;
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--nav);
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &.is-chosen {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+
+    .choice__key {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+  }
+}
+
+.quiz-dots {
+  @include flex(row, flex-start, center, 6px, wrap);
+
+  @include phone-only {
+    gap: 0;
+  }
+
+  button {
+    @include reset-button;
+    @include flex(row, center, center);
+
+    @include phone-only {
+      width: var(--space-6);
+      height: var(--space-6);
+    }
+
+    &::before {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--border-strong);
+    }
+
+    &.is-answered::before {
+      background: var(--primary);
+    }
+
+    &.is-current::before {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.result-ok {
+  color: var(--success);
+}
+
+.result-bad {
+  color: var(--danger);
+}

@@ -1,0 +1,60 @@
+@use '../tokens' as *;
+@use '../mixins' as *;
+
+// Мелкие блоки, которые встречаются на нескольких страницах.
+
+// ---------- строка «автор · личная · 24 карточки» под заголовком ----------
+.meta-line {
+  @include flex(row, flex-start, center, 0, wrap);
+  margin: -14px 0 var(--space-5);
+  font-size: var(--fs-md);
+  line-height: 22px;
+  color: var(--muted);
+
+  > span + span::before {
+    content: '·';
+    margin: 0 var(--space-2);
+    color: var(--border-strong);
+  }
+
+  b {
+    font-weight: 500;
+    color: var(--heading);
+  }
+
+  .tag {
+    margin-left: 6px;
+  }
+
+  > span + .tag {
+    margin-left: var(--space-3);
+  }
+}
+
+// ---------- постраничная навигация ----------
+.pager {
+  @include flex(row, center, center, var(--space-3));
+  margin-top: 20px;
+  font-size: var(--fs-md);
+  color: var(--muted);
+}
+
+// ---------- фильтры над таблицей: поиск + переключатель ----------
+.filters {
+  @include flex(column, flex-start, stretch, 10px);
+  margin-bottom: var(--space-4);
+
+  .searchbar {
+    margin: 0;
+  }
+
+  @include tablet {
+    flex-direction: row;
+    align-items: center;
+
+    // flex: 1 только в строке: в колонке он сплющивал поле поиска по высоте
+    .searchbar {
+      flex: 1;
+    }
+  }
+}

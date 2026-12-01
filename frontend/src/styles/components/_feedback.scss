@@ -1,0 +1,454 @@
+@use '../tokens' as *;
+@use '../mixins' as *;
+
+// ---------- плашки-подсказки (как Note / Tip / Warning в документации) ----------
+.callout {
+  @include flex(row, flex-start, flex-start, var(--space-3));
+  padding: 14px var(--space-4);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-lg);
+  background: var(--info-soft);
+  font-size: var(--fs-base);
+  line-height: 1.6;
+  color: var(--text);
+
+  > svg {
+    width: 18px;
+    height: 18px;
+    margin-top: 3px;
+    flex-shrink: 0;
+    color: var(--primary);
+  }
+
+  > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__title {
+    font-weight: 600;
+    color: var(--heading);
+  }
+
+  // кнопка «Понятно» / закрыть у сворачиваемых подсказок
+  &__close {
+    @include icon-button(28px, 15px);
+    margin: -4px -6px 0 0;
+  }
+
+  &--error {
+    border-color: var(--danger-border);
+    background: var(--danger-soft);
+
+    > svg {
+      color: var(--danger);
+    }
+  }
+
+  &--success {
+    border-color: var(--success-border);
+    background: var(--success-soft);
+
+    > svg {
+      color: var(--success);
+    }
+  }
+
+  &--warning {
+    border-color: var(--warning-border);
+    background: var(--warning-soft);
+
+    > svg {
+      color: var(--warning);
+    }
+  }
+}
+
+// ---------- всплывающие уведомления ----------
+.toasts {
+  position: fixed;
+  z-index: var(--z-toast);
+  right: var(--space-4);
+  bottom: var(--space-4);
+  left: var(--space-4);
+  @include flex(column, flex-end, flex-end, var(--space-2));
+  pointer-events: none;
+
+  @include tablet {
+    left: auto;
+    width: 380px;
+  }
+}
+
+.toast {
+  @include flex(row, flex-start, flex-start, 10px);
+  width: 100%;
+  padding: var(--space-3) 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  color: var(--heading);
+  pointer-events: auto;
+  animation: toast-in 0.18s ease-out;
+
+  &__mark {
+    @include status-dot;
+    margin-top: 6px;
+    background: var(--primary);
+  }
+
+  &--error .toast__mark {
+    background: var(--danger);
+  }
+
+  &--success .toast__mark {
+    background: var(--success);
+  }
+
+  > span:not(.toast__mark) {
+    flex: 1;
+  }
+
+  &__close {
+    @include icon-button(26px, 15px);
+    margin: -4px -6px -4px 0;
+    color: var(--muted);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+// ---------- пустое состояние ----------
+.empty {
+  @include flex(column, center, center, var(--space-2));
+  padding: 40px 20px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  text-align: center;
+
+  &__icon {
+    @include flex(row, center, center);
+    width: 40px;
+    height: 40px;
+    margin-bottom: var(--space-1);
+    border-radius: var(--radius);
+    background: var(--bg-muted);
+    color: var(--muted);
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  &__title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--heading);
+  }
+
+  &__text {
+    max-width: 46ch;
+    font-size: var(--fs-md);
+    line-height: 1.55;
+    color: var(--muted);
+  }
+
+  .row {
+    justify-content: center;
+    margin-top: var(--space-2);
+  }
+}
+
+// ---------- загрузка ----------
+.skeleton {
+  display: block;
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--bg-muted) 0%, var(--bg-subtle) 50%, var(--bg-muted) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s infinite linear;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.spinner {
+  @include spinner;
+}
+
+.page-loader {
+  @include flex(row, center, center, 10px);
+  min-height: 30vh;
+  font-size: var(--fs-md);
+  color: var(--muted);
+}
+
+.page-error {
+  @include flex(column, flex-start, stretch, 14px);
+  padding: var(--space-5) 0;
+}
+
+// ---------- диалоги ----------
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  @include flex(column, flex-start, center);
+  padding: 12vh var(--space-4) var(--space-4);
+  background: var(--backdrop);
+  animation: fade-in 0.12s ease-out;
+}
+
+.dialog {
+  @include flex(column, flex-start, stretch);
+  width: min(520px, 100%);
+  max-height: 80vh;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  animation: dialog-in 0.15s ease-out;
+
+  &--wide {
+    width: min(720px, 100%);
+  }
+
+  &__head {
+    @include flex(row, space-between, center, var(--space-3));
+    padding: var(--space-4) 20px 0;
+  }
+
+  &__title {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    color: var(--heading);
+  }
+
+  &__body {
+    padding: 14px 20px 18px;
+    overflow-y: auto;
+  }
+
+  &__foot {
+    @include flex(row, flex-end, center, var(--space-2), wrap);
+    padding: var(--space-3) 20px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-subtle);
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+// ---------- выпадающее меню ----------
+.menu {
+  position: relative;
+
+  &__panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: var(--z-menu);
+    min-width: 220px;
+    padding: 6px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--bg);
+    box-shadow: var(--shadow);
+    animation: fade-in 0.1s ease-out;
+
+    &--left {
+      left: 0;
+      right: auto;
+    }
+  }
+
+  &__label {
+    padding: 6px 10px;
+    font-size: var(--fs-sm);
+    color: var(--muted);
+    @include truncate;
+  }
+
+  &__item {
+    @include reset-button;
+    @include flex(row, flex-start, center, 10px);
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-md);
+    text-align: left;
+    color: var(--heading);
+
+    svg {
+      width: 16px;
+      height: 16px;
+      color: var(--muted);
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: var(--bg-muted);
+      outline: none;
+    }
+
+    &--danger {
+      color: var(--danger);
+
+      svg {
+        color: currentColor;
+      }
+    }
+  }
+
+  &__sep {
+    height: 1px;
+    margin: 6px 0;
+    background: var(--border);
+  }
+}
+
+// ---------- кружок состояния: онлайн / соединение ----------
+.status-dot {
+  @include status-dot;
+  background: var(--muted);
+
+  &--online {
+    background: var(--review);
+  }
+
+  &--connecting {
+    background: var(--warning);
+    animation: pulse 1.2s infinite;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+// ---------- поиск (Ctrl+K) ----------
+.search {
+  &__input {
+    @include flex(row, flex-start, center, 10px);
+    padding: 0 var(--space-4);
+    border-bottom: 1px solid var(--border);
+    transition: border-color var(--ease);
+
+    // индикатор фокуса — подчёркивание всей строки поиска
+    &:focus-within {
+      border-bottom-color: var(--primary);
+    }
+
+    svg {
+      width: 18px;
+      height: 18px;
+      color: var(--muted);
+    }
+
+    input {
+      flex: 1;
+      height: 52px;
+      border: 0;
+      background: transparent;
+      font-size: 16px;
+      color: var(--heading);
+
+      &:focus {
+        outline: none;
+      }
+    }
+  }
+
+  &__results {
+    max-height: 50vh;
+    padding: var(--space-2);
+    overflow-y: auto;
+  }
+
+  &__group {
+    padding: var(--space-2) 10px var(--space-1);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  &__item {
+    @include reset-button;
+    @include flex(row, flex-start, center, 10px);
+    width: 100%;
+    padding: var(--space-2) 10px;
+    border-radius: var(--radius);
+    font-size: var(--fs-md);
+    text-align: left;
+    color: var(--heading);
+
+    svg {
+      width: 16px;
+      height: 16px;
+      color: var(--muted);
+    }
+
+    &.active,
+    &:hover {
+      background: var(--primary-soft);
+      color: var(--primary);
+
+      svg {
+        color: var(--primary);
+      }
+    }
+  }
+
+  &__empty {
+    padding: 20px;
+    font-size: var(--fs-md);
+    text-align: center;
+    color: var(--muted);
+  }
+}
+
+// ---------- ошибка рендера (ErrorBoundary) ----------
+.crash {
+  max-width: 560px;
+  margin: 48px auto;
+  padding: 0 var(--space-4);
+  @include flex(column, flex-start, stretch, 14px);
+
+  pre {
+    margin: 0;
+    padding: var(--space-3);
+    border-radius: var(--radius);
+    background: var(--bg-muted);
+    font-size: var(--fs-xs);
+    overflow-x: auto;
+  }
+}

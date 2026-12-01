@@ -1,0 +1,114 @@
+// Вишнёвое оформление — палитра из Figma-прототипов напарника
+// (переменные color/bg, color/accent, color/header, color/border, color/text, color/muted, color/error).
+// Включается атрибутом <html data-skin="cherry"> (Профиль → Оформление → Цвет: «Вишнёвый»).
+// Раскладка, шрифты и шкалы отступов общие с синим оформлением; здесь только цвета и скругления.
+// Форма элементов (розовая шапка, белые карточки с тенью, кнопки-контуры) — в _cherry.scss.
+
+:root[data-skin='cherry'] {
+  // Фон страницы розовый, а карточки, таблицы, поля и кнопки — белые.
+  --page: #fdf0f0; // color/bg в макетах
+  --bg: #ffffff;
+  --bg-subtle: #fdf0f0; // плашки внутри белых карточек (как блоки статистики в макетах)
+  --bg-muted: #fbe1e2; // наведение, аватар, метки (color/grey/93 в макетах)
+  --border: #f3dadc; // color/border
+  --border-strong: #e6c2c6; // рамки полей ввода — чуть темнее, чтобы поле было видно
+  --text: #3b3234;
+  --heading: #2b2b2b; // color/text
+  --muted: #7a6568; // color/muted
+  --nav: #5c4a4e;
+
+  --primary: #b23a48; // color/accent — вишнёвый
+  --primary-strong: #8b2635; // тёмный вишнёвый: наведение на кнопку, текст меток, тени
+  --primary-soft: rgba(178, 58, 72, 0.1);
+  --on-primary: #ffffff;
+
+  // состояния карточек: смысл как в Anki, оттенки подобраны под розовую палитру
+  --new: #3567b5;
+  --learn: #c0392b;
+  --review: #1f6b4a;
+
+  --danger: #c0392b; // color/error
+  --danger-soft: #fdecea; // color/error-bg
+  --danger-border: #c0392b; // в макетах рамка ошибки того же цвета, что и текст
+  --success: #1f6b4a;
+  --success-soft: #d9f0e6;
+  --success-border: #a9d9c2;
+  --warning: #9a4a12;
+  --warning-soft: #fde8d3;
+  --warning-border: #f2c9a3;
+  --info-soft: #fdf0f0;
+  --info-border: #f3dadc;
+
+  // календарь активности — в розовых тонах
+  --heat-0: #f3dfe1;
+  --heat-1: #ecbcc2;
+  --heat-2: #d9838e;
+  --heat-3: #b23a48;
+  --heat-4: #7a1f2c;
+
+  // шапка — сплошная розовая полоса, как в макетах (color/header)
+  --header-bg: #d9a4a8;
+  --on-header: #2b2b2b;
+  --header-btn: rgba(255, 255, 255, 0.55);
+  --header-shadow: 0 2px 10px rgba(139, 38, 53, 0.15);
+
+  --backdrop: rgba(43, 20, 25, 0.45);
+  --card-shadow: 0 2px 8px rgba(139, 38, 53, 0.08);
+  --shadow: 0 2px 4px rgba(139, 38, 53, 0.06), 0 10px 28px rgba(139, 38, 53, 0.14);
+
+  // скругления как в макетах: кнопки и поля 10, плашки 12, карточки 14
+  --radius-sm: 8px;
+  --radius: 10px;
+  --radius-lg: 14px;
+}
+
+// Тёмной темы в макетах нет — она подобрана по той же логике:
+// тёмный винный фон, поверхности чуть светлее, акцент — светлая роза.
+:root[data-skin='cherry'][data-theme='dark'] {
+  --page: #1b1214;
+  --bg: #241a1d;
+  --bg-subtle: #2b1f23;
+  --bg-muted: #3a262b;
+  --border: #3a2a2e;
+  --border-strong: #4d383d;
+  --text: #e2d3d6;
+  --heading: #f8eef0;
+  --muted: #b59da2;
+  --nav: #d3c0c4;
+
+  --primary: #e2788a;
+  --primary-strong: #ee97a6;
+  --primary-soft: rgba(226, 120, 138, 0.14);
+  --on-primary: #1b1214;
+
+  --new: #7fa6e6;
+  --learn: #f08a80;
+  --review: #6ccb9c;
+
+  --danger: #f08a80;
+  --danger-soft: rgba(240, 138, 128, 0.1);
+  --danger-border: rgba(240, 138, 128, 0.55);
+  --success: #6ccb9c;
+  --success-soft: rgba(108, 203, 156, 0.1);
+  --success-border: rgba(108, 203, 156, 0.35);
+  --warning: #f2b26b;
+  --warning-soft: rgba(242, 178, 107, 0.1);
+  --warning-border: rgba(242, 178, 107, 0.35);
+  --info-soft: rgba(226, 120, 138, 0.08);
+  --info-border: rgba(226, 120, 138, 0.3);
+
+  --heat-0: #2e2125;
+  --heat-1: #5a2a33;
+  --heat-2: #8c3846;
+  --heat-3: #c25466;
+  --heat-4: #ec8c9c;
+
+  --header-bg: #3a2228;
+  --on-header: #f8eef0;
+  --header-btn: rgba(255, 255, 255, 0.08);
+  --header-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.45);
+}

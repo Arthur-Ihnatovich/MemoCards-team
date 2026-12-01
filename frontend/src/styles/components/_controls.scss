@@ -1,0 +1,433 @@
+@use '../tokens' as *;
+@use '../mixins' as *;
+
+// ---------- кнопки ----------
+// Варианты: обычная (с рамкой), --primary (залитая), --ghost (без рамки), --danger (красная рамка).
+// .is-danger у ghost-кнопки: краснеет при наведении — для «Удалить» в таблицах и списках.
+.btn {
+  @include reset-button;
+  @include flex(row, center, center, 6px);
+  display: inline-flex; // кнопки стоят в строку и в ячейках таблиц
+  vertical-align: middle;
+  position: relative;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--heading);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    color var(--ease);
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    background: var(--bg-muted);
+  }
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  // кнопка-«обёртка» для <input type="file">: кольцо фокуса рисуем на ней
+  &:focus-within:has(:focus-visible) {
+    @include focus-ring;
+  }
+
+  &--primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+
+    &:hover {
+      background: var(--primary-strong);
+      border-color: var(--primary-strong);
+    }
+  }
+
+  &--ghost {
+    background: transparent;
+    border-color: transparent;
+    color: var(--nav);
+
+    &:hover {
+      background: var(--bg-muted);
+      color: var(--heading);
+    }
+
+    &.is-danger:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+  }
+
+  &--danger {
+    color: var(--danger);
+
+    &:hover {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+    }
+  }
+
+  &--sm {
+    height: 30px;
+    padding: 0 10px;
+    font-size: var(--fs-sm);
+    border-radius: var(--radius-sm);
+  }
+
+  &--lg {
+    height: 42px;
+    padding: 0 20px;
+    font-size: var(--fs-base);
+  }
+
+  &--icon {
+    width: 36px;
+    padding: 0;
+
+    &.btn--sm {
+      width: 30px;
+    }
+  }
+
+  &.is-loading {
+    color: transparent !important;
+    pointer-events: none;
+
+    &::after {
+      content: '';
+      position: absolute;
+      @include spinner(14px);
+    }
+  }
+
+  &--primary.is-loading::after {
+    border-color: var(--on-primary);
+    border-right-color: transparent;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ---------- поля формы ----------
+.field {
+  @include flex(column, flex-start, stretch, 6px);
+
+  // подпись: текст, рядом значок «i» с подсказкой, справа — приписка (счётчик символов)
+  &__label {
+    @include flex(row, flex-start, center, 6px);
+    min-height: 20px;
+    font-size: var(--fs-md);
+    font-weight: 500;
+    color: var(--heading);
+  }
+
+  &__aside {
+    margin-left: auto;
+    font-size: var(--fs-sm);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+
+  &__control {
+    position: relative;
+    @include flex(row, flex-start, stretch);
+  }
+
+  &__input {
+    width: 100%;
+    min-height: 40px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--heading);
+    font-size: var(--fs-base);
+    line-height: 1.5;
+    transition:
+      border-color var(--ease),
+      box-shadow var(--ease);
+
+    &::placeholder {
+      color: var(--muted);
+    }
+
+    &:focus {
+      @include input-focus;
+    }
+  }
+
+  textarea.field__input {
+    min-height: 110px;
+    resize: vertical;
+  }
+
+  select.field__input {
+    appearance: none;
+    padding-right: 36px;
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position:
+      calc(100% - 18px) 17px,
+      calc(100% - 13px) 17px;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+  }
+
+  &__toggle {
+    @include reset-button;
+    position: absolute;
+    right: var(--space-1);
+    top: var(--space-1);
+    bottom: var(--space-1);
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-sm);
+    color: var(--muted);
+
+    &:hover {
+      color: var(--heading);
+      background: var(--bg-muted);
+    }
+  }
+
+  &__error {
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+    color: var(--danger);
+  }
+
+  &.has-error .field__input {
+    border-color: var(--danger);
+
+    &:focus {
+      box-shadow: 0 0 0 3px var(--danger-soft);
+    }
+  }
+}
+
+.form {
+  @include flex(column, flex-start, stretch, 18px);
+}
+
+// ---------- значок «i» с подсказкой ----------
+// Пояснения к полям не висят текстом под ними, а прячутся сюда: подсказка тёмным
+// облачком появляется при наведении, фокусе или нажатии (логика — InfoTip в ui.jsx).
+.infotip {
+  position: relative;
+  display: inline-flex;
+
+  &__btn {
+    @include reset-button;
+    @include flex(row, center, center);
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    color: var(--muted);
+    transition: color var(--ease);
+
+    &:hover {
+      color: var(--primary);
+    }
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  &__bubble {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    // --shift ставит InfoTip, если облачку не хватает места справа. Сдвигаем через left,
+    // а не transform: иначе браузер помнит исходное место облачка и страница становится шире экрана
+    left: calc(-6px + var(--shift, 0px));
+    z-index: var(--z-menu);
+    width: max-content;
+    max-width: min(280px, calc(100vw - 32px));
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--heading);
+    color: var(--bg);
+    box-shadow: var(--shadow);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+    line-height: 1.45;
+    text-align: left;
+    white-space: normal;
+
+    &.is-open {
+      display: block;
+    }
+
+    // снизу не хватило места — облачко над значком
+    &[data-place='above'] {
+      top: auto;
+      bottom: calc(100% + 6px);
+    }
+  }
+}
+
+// кружок-образец цвета в переключателе «Цвет»
+.swatch {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+
+  &--blue {
+    background: var(--swatch-blue);
+  }
+
+  &--cherry {
+    background: var(--swatch-cherry);
+  }
+}
+
+.checklist {
+  @include flex(column, flex-start, stretch, 2px);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+
+  li::before {
+    content: '○ ';
+  }
+
+  li.ok {
+    color: var(--success);
+
+    &::before {
+      content: '✓ ';
+    }
+  }
+}
+
+// ---------- переключатель вариантов ----------
+.segmented {
+  @include flex(row, flex-start, stretch);
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--bg-muted);
+
+  button {
+    @include reset-button;
+    @include flex(row, center, center, 6px);
+    padding: 6px var(--space-3);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-md);
+    color: var(--nav);
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--heading);
+    }
+
+    &.active {
+      background: var(--bg);
+      color: var(--heading);
+      box-shadow: var(--card-shadow);
+    }
+
+    svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    // рамка фокуса внутри кнопки: снаружи она наезжала бы на соседний вариант
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+}
+
+// ---------- вкладки внутри страницы ----------
+.tabs {
+  @include flex(row, flex-start, stretch, 20px);
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &__tab {
+    @include reset-button;
+    position: relative;
+    padding: 10px 0;
+    font-size: var(--fs-md);
+    font-weight: 500;
+    color: var(--nav);
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--heading);
+    }
+
+    &.active {
+      color: var(--primary);
+
+      &::after {
+        @include active-underline;
+      }
+    }
+  }
+}
+
+// ---------- поиск на странице ----------
+.searchbar {
+  @include flex(row, flex-start, center, var(--space-2));
+  height: 40px;
+  padding: 0 var(--space-3);
+  margin-bottom: var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  transition:
+    border-color var(--ease),
+    box-shadow var(--ease);
+
+  &:focus-within {
+    @include input-focus;
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    font-size: var(--fs-base);
+    color: var(--heading);
+
+    &:focus {
+      outline: none; // кольцо рисуется на всей полосе поиска (:focus-within выше)
+    }
+  }
+}

@@ -1,0 +1,219 @@
+// Вишнёвое оформление: всё, чем оно отличается по форме от синего.
+// Цвета лежат в _skins.scss, а здесь — форма из прототипов напарника в Figma:
+// розовый фон страницы, белые карточки с мягкой тенью, розовая шапка,
+// кнопки-«контуры» с вишнёвой рамкой и метки-«пилюли».
+// Логотип и раскладка (Flexbox, отступы, порядок блоков) общие для обоих оформлений:
+// меняется только цвет и форма элементов.
+//
+// Все правила вложены в html[data-skin='cherry'], поэтому действуют, только когда
+// это оформление включено (Профиль → Оформление → Цвет).
+
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+html[data-skin='cherry'] {
+  // в макетах заголовки жирнее; шрифт оставлен системным
+  .h1,
+  .h2,
+  .h3 {
+    font-weight: 700;
+  }
+
+  // ---------- шапка: сплошная розовая полоса с тенью ----------
+  .topbar {
+    border-bottom-color: transparent;
+    box-shadow: var(--header-shadow);
+  }
+
+  // круглые кнопки в шапке (меню, тема) и аватар — светлые кружки, как в макетах
+  .topbar .icon-btn {
+    border-radius: 50%;
+    background: var(--header-btn);
+    color: var(--on-header);
+
+    &:hover {
+      background: var(--bg);
+    }
+  }
+
+  .topbar .avatar-btn .avatar:not(.avatar--image) {
+    background: var(--bg);
+  }
+
+  .searchbox {
+    border-color: transparent;
+    border-radius: var(--radius);
+    background: var(--bg);
+
+    &:hover {
+      border-color: var(--primary);
+    }
+
+    // на телефоне поиск сжимается до значка — пусть он будет таким же кружком, как соседние кнопки
+    @include phone-only {
+      border-radius: 50%;
+      background: var(--header-btn);
+      color: var(--on-header);
+    }
+  }
+
+  // ---------- меню слева ----------
+  .side-nav__link {
+    &:hover {
+      background: var(--bg-muted);
+    }
+
+    // активный пункт — белая «карточка» с тенью
+    &.active {
+      background: var(--bg);
+      color: var(--primary);
+      box-shadow: var(--card-shadow);
+    }
+  }
+
+  // на планшете и телефоне меню выезжает поверх страницы — делаем его того же цвета, что страница
+  .sidebar {
+    @include below-desktop {
+      background: var(--page);
+    }
+  }
+
+  // ---------- белые карточки на розовом фоне ----------
+  // Блоки с миксином card-box получают белый фон и тень сами (через --bg и --card-shadow).
+  // Здесь — те, у кого в «Классике» фона нет вовсе.
+  .empty,
+  .choice,
+  .callout,
+  .invite-box {
+    background: var(--bg);
+  }
+
+  // форма входа и регистрации — белая карточка, как в макетах «Вход» и «Ошибка входа»
+  .auth-form {
+    @include card-box;
+    padding: var(--space-5);
+  }
+
+  // нижняя панель экрана повторения — белая полоса над розовым фоном
+  .reviewer__bar {
+    background: var(--bg);
+    box-shadow: 0 -2px 10px rgba(139, 38, 53, 0.06);
+  }
+
+  // Кнопки оценки здесь жирнее (см. «кнопки» ниже), и на телефоне 390 px
+  // четыре кнопки + «Изменить» не помещались. Возвращаем обычную жирность — только на телефоне.
+  @include phone-only {
+    .reviewer__bar-inner {
+      gap: var(--space-2);
+    }
+
+    .answer .btn {
+      padding: 0 var(--space-2);
+      font-weight: 500;
+    }
+  }
+
+  // ---------- кнопки ----------
+  // Обычная кнопка в макетах — «контур»: белая, с вишнёвой рамкой и вишнёвым текстом.
+  // Варианты (--primary, --ghost, --danger) повторены ниже: правило .btn здесь сильнее
+  // (из-за html[data-skin]) и без повтора перекрыло бы их цвета.
+  .btn {
+    border-color: var(--primary);
+    color: var(--primary);
+    font-weight: 600;
+
+    &:hover {
+      background: var(--bg-subtle);
+    }
+
+    &--primary {
+      color: var(--on-primary);
+
+      &:hover {
+        background: var(--primary-strong);
+        border-color: var(--primary-strong);
+      }
+    }
+
+    &--ghost {
+      border-color: transparent;
+      color: var(--nav);
+
+      &:hover {
+        background: var(--bg-muted);
+        color: var(--heading);
+      }
+
+      &.is-danger:hover {
+        color: var(--danger);
+      }
+    }
+
+    &--danger {
+      border-color: var(--danger);
+      color: var(--danger);
+
+      &:hover {
+        background: var(--danger-soft);
+      }
+    }
+  }
+
+  // ---------- поля ввода и ошибки ----------
+  .field__label {
+    font-weight: 600;
+  }
+
+  // поле с ошибкой в макетах ещё и чуть розоватое
+  .field.has-error .field__input {
+    background: var(--danger-soft);
+  }
+
+  // блок ошибки над формой — красный текст на розовом, как «Не удалось войти» в макетах
+  .callout--error {
+    background: var(--danger-soft);
+    color: var(--danger);
+
+    .callout__title {
+      color: var(--danger);
+    }
+  }
+
+  .callout--success {
+    background: var(--success-soft);
+  }
+
+  .callout--warning {
+    background: var(--warning-soft);
+  }
+
+  // ---------- метки-«пилюли» ----------
+  // цвета вариантов повторены по той же причине, что и у кнопок
+  .tag {
+    border-radius: 999px;
+    font-weight: 700;
+    color: var(--primary-strong);
+
+    &--primary {
+      color: var(--primary);
+    }
+
+    &--danger {
+      color: var(--danger);
+    }
+
+    &--success {
+      color: var(--success);
+    }
+  }
+
+  button.tag {
+    border-radius: 999px;
+    font-weight: 500;
+    color: var(--nav);
+
+    &.active {
+      color: var(--primary);
+    }
+  }
+}

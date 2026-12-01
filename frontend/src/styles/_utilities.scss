@@ -1,0 +1,104 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+// Маленькие вспомогательные классы вместо inline-стилей в JSX.
+// Отступы — только из шкалы --space-*, чтобы расстояния во всём приложении были кратны 4px.
+
+// ---------- показать / скрыть по ширине экрана ----------
+// phone — уже 640px, below-desktop — уже 1024px
+.hide-phone {
+  @include phone-only {
+    display: none !important;
+  }
+}
+
+.only-phone {
+  @include tablet {
+    display: none !important;
+  }
+}
+
+.below-desktop-only {
+  @include desktop {
+    display: none !important;
+  }
+}
+
+// ---------- раскладка ----------
+.row {
+  @include flex(row, flex-start, center, var(--space-2), wrap);
+
+  &--center {
+    justify-content: center;
+  }
+
+  &--end {
+    justify-content: flex-end;
+  }
+}
+
+.stack {
+  @include flex(column, flex-start, stretch, var(--space-4));
+
+  &--tight {
+    gap: var(--space-2);
+  }
+
+  &--loose {
+    gap: 28px;
+  }
+}
+
+.ml-auto {
+  margin-left: auto;
+}
+
+.self-start {
+  align-self: flex-start;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+// ---------- отступы ----------
+.mt-1 {
+  margin-top: var(--space-1);
+}
+.mt-2 {
+  margin-top: var(--space-2);
+}
+.mt-3 {
+  margin-top: var(--space-3);
+}
+.mt-4 {
+  margin-top: var(--space-4);
+}
+.mt-5 {
+  margin-top: var(--space-5);
+}
+.mt-6 {
+  margin-top: var(--space-6);
+}
+.mt-7 {
+  margin-top: var(--space-7);
+}
+.mb-2 {
+  margin-bottom: var(--space-2);
+}
+.mb-3 {
+  margin-bottom: var(--space-3);
+}
+.mb-4 {
+  margin-bottom: var(--space-4);
+}
+.mb-5 {
+  margin-bottom: var(--space-5);
+}
+.p-3 {
+  padding: var(--space-3);
+}

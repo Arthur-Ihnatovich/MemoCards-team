@@ -1,0 +1,529 @@
+@use '../tokens' as *;
+@use '../mixins' as *;
+
+// ---------- чат группы ----------
+.chat {
+  @include card-box;
+  @include flex(column, flex-start, stretch);
+  overflow: hidden;
+
+  &__bar {
+    @include strip-head;
+    justify-content: flex-start;
+  }
+
+  &__log {
+    @include flex(column, flex-start, stretch, 2px);
+    height: calc(100vh - var(--header-h) - 380px);
+    min-height: 320px;
+    padding: var(--space-2) var(--space-4) var(--space-3);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  &__more {
+    @include reset-button;
+    align-self: center;
+    margin: 6px 0;
+    font-size: var(--fs-sm);
+    color: var(--primary);
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &__day {
+    @include flex(row, center, center, var(--space-3));
+    margin: 14px 0 6px;
+    font-size: var(--fs-xs);
+    color: var(--muted);
+
+    &::before,
+    &::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+  }
+
+  &__typing {
+    min-height: 20px;
+    padding: 0 var(--space-4) 2px;
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+
+  &__readonly {
+    padding: var(--space-3);
+  }
+}
+
+.msg {
+  position: relative;
+  padding: var(--space-2) 32px 2px 42px;
+  border-radius: var(--radius);
+
+  &:hover {
+    background: var(--bg-subtle);
+  }
+
+  &--compact {
+    padding-top: 1px;
+  }
+
+  &__head {
+    @include flex(row, flex-start, baseline, var(--space-2));
+
+    .avatar {
+      position: absolute;
+      left: var(--space-1);
+      top: var(--space-2);
+    }
+  }
+
+  &__author {
+    font-size: var(--fs-md);
+    font-weight: 600;
+    color: var(--heading);
+  }
+
+  &__time {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+
+  &__body {
+    font-size: var(--fs-base);
+    line-height: 1.55;
+    color: var(--text);
+  }
+
+  &__deleted {
+    font-style: italic;
+    color: var(--muted);
+  }
+
+  &__status {
+    display: block;
+    font-size: var(--fs-xs);
+    color: var(--muted);
+
+    &--error {
+      color: var(--danger);
+    }
+  }
+
+  &.is-pending {
+    opacity: 0.6;
+  }
+
+  &__delete {
+    @include icon-button(26px, 15px);
+    position: absolute;
+    top: 6px;
+    right: var(--space-1);
+    border-radius: var(--radius-sm);
+    color: var(--muted);
+    opacity: 0;
+
+    &:hover {
+      color: var(--danger);
+    }
+  }
+
+  &:hover &__delete,
+  &__delete:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    &__delete {
+      opacity: 0.6;
+    }
+  }
+}
+
+.msg-system {
+  padding: var(--space-1) 0;
+  font-size: var(--fs-sm);
+  text-align: center;
+  color: var(--muted);
+}
+
+.msg-card {
+  margin-top: 6px;
+  max-width: 520px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  overflow: hidden;
+
+  &__head {
+    @include strip-head;
+    padding: 6px 10px;
+    font-size: var(--fs-xs);
+
+    a {
+      color: var(--primary);
+    }
+  }
+
+  &__sides {
+    @include flex(column, flex-start, stretch);
+
+    @include tablet {
+      flex-direction: row;
+    }
+
+    > * {
+      flex: 1;
+      min-width: 0;
+      padding: var(--space-2) var(--space-3);
+    }
+  }
+
+  &__back {
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+
+    @include tablet {
+      border-top: 0;
+      border-left: 1px solid var(--border);
+    }
+  }
+}
+
+.composer {
+  @include flex(column, flex-start, stretch, 6px);
+  padding: 10px var(--space-3);
+  border-top: 1px solid var(--border);
+
+  &__row {
+    @include flex(row, flex-start, flex-end, 6px);
+  }
+
+  &__input {
+    flex: 1;
+    min-width: 0;
+    min-height: 38px;
+    max-height: 168px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--heading);
+    font-size: var(--fs-base);
+    line-height: 1.45;
+    resize: none;
+
+    &:focus {
+      @include input-focus;
+    }
+  }
+
+  &__hint {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+
+  &__attachment {
+    @include flex(row, flex-start, center, 10px);
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    background: var(--primary-soft);
+    font-size: var(--fs-sm);
+  }
+
+  &__attachment-text {
+    flex: 1;
+    min-width: 0;
+    @include truncate;
+  }
+
+  &__remove {
+    @include icon-button(24px, 15px);
+    color: var(--muted);
+  }
+}
+
+// ---------- выбор карточки для отправки в чат ----------
+.pick-list {
+  max-height: min(420px, 55vh);
+  overflow-y: auto;
+}
+
+.pick-card {
+  @include reset-button;
+  @include flex(column, flex-start, stretch, var(--space-1));
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: var(--fs-md);
+  line-height: 21px;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background: var(--bg-subtle);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+    outline-offset: -2px;
+  }
+
+  > :first-child {
+    font-weight: 500;
+    color: var(--heading);
+  }
+
+  > :last-child {
+    color: var(--muted);
+  }
+
+  .md p {
+    margin: 0;
+  }
+}
+
+// ---------- вложения в сообщениях ----------
+.msg-image {
+  display: inline-block;
+  margin-top: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-subtle);
+
+  img {
+    display: block;
+    max-width: min(360px, 100%);
+    max-height: 280px;
+    object-fit: contain;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.msg-file {
+  @include flex(row, flex-start, center, var(--space-2));
+  max-width: 420px;
+  margin-top: 6px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--heading);
+  font-size: var(--fs-md);
+
+  &:hover {
+    border-color: var(--primary);
+    text-decoration: none;
+  }
+
+  &__name {
+    flex: 1;
+    min-width: 0;
+    @include truncate;
+  }
+
+  &__size {
+    flex: 0 0 auto;
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+
+  svg {
+    flex: 0 0 auto;
+    color: var(--muted);
+  }
+}
+
+// ✓ отправлено, ✓✓ прочитано (только свои личные сообщения)
+.msg__receipt {
+  display: inline-flex;
+  margin-left: var(--space-1);
+  vertical-align: middle;
+  color: var(--muted);
+
+  &.is-read {
+    color: var(--primary);
+  }
+}
+
+.composer__thumb {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+// ---------- личные сообщения: список переписок + разговор ----------
+.messenger {
+  @include flex(row, flex-start, stretch, var(--space-4));
+  flex: 1 1 auto;
+  min-width: 0;
+  height: calc(100vh - var(--header-h) - 64px);
+  min-height: 460px;
+
+  &__list {
+    @include flex(column, flex-start, stretch, var(--space-3));
+    flex: 0 0 300px;
+    min-width: 0;
+    overflow-y: auto;
+  }
+
+  &__head {
+    @include flex(row, space-between, center, var(--space-2), wrap);
+  }
+
+  &__chat {
+    @include flex(column, flex-start, stretch);
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  &__placeholder {
+    @include card-box;
+    @include flex(column, center, center);
+    flex: 1;
+  }
+
+  // телефон и планшет: видна одна колонка — список или открытый разговор
+  @include below-desktop {
+    height: calc(100vh - var(--header-h) - 48px);
+
+    &__list,
+    &__chat {
+      flex: 1 1 100%;
+    }
+
+    &.has-open &__list,
+    &:not(.has-open) &__chat {
+      display: none;
+    }
+  }
+}
+
+.dialog-list {
+  @include flex(column, flex-start, stretch, 2px);
+}
+
+.dialog-row {
+  @include flex(row, flex-start, center, var(--space-3));
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  color: var(--text);
+
+  &:hover {
+    background: var(--bg-subtle);
+    text-decoration: none;
+  }
+
+  &.is-active {
+    background: var(--primary-soft);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &__body {
+    @include flex(column, flex-start, stretch, 2px);
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__top {
+    @include flex(row, space-between, baseline, var(--space-2));
+  }
+
+  &__name {
+    @include flex(row, flex-start, center, 6px);
+    min-width: 0;
+    font-weight: 600;
+    color: var(--heading);
+  }
+
+  &__time {
+    flex: 0 0 auto;
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+
+  &__preview {
+    @include truncate;
+    font-size: var(--fs-sm);
+    color: var(--muted);
+  }
+}
+
+.contact-row {
+  @include reset-button;
+  @include flex(row, flex-start, center, var(--space-3));
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background: var(--bg-subtle);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+    outline-offset: -2px;
+  }
+
+  &__name {
+    @include flex(row, flex-start, center, 6px);
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
+    color: var(--heading);
+  }
+}
+
+.chat--direct {
+  flex: 1;
+  min-height: 0;
+
+  .chat__log {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+}
+
+.chat__peer {
+  @include strip-head;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+
+  &-text {
+    min-width: 0;
+  }
+
+  &-name {
+    @include flex(row, flex-start, center, 6px);
+    font-weight: 600;
+    color: var(--heading);
+  }
+
+  &-status {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+}

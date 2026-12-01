@@ -1,0 +1,104 @@
+@use '../tokens' as *;
+@use '../mixins' as *;
+
+// ---------- полнотекстовый поиск (задание 7/3) ----------
+.search-page {
+  @include flex(column, flex-start, stretch, var(--space-4));
+
+  &__query {
+    @include flex(row, flex-start, center, var(--space-2));
+
+    .searchbar {
+      flex: 1;
+      margin: 0;
+    }
+  }
+}
+
+// фильтры в одну строку на компьютере и по одному под другим на телефоне
+.search-filters {
+  @include flex(row, flex-start, flex-end, var(--space-3), wrap);
+
+  .field {
+    flex: 1 1 160px;
+    min-width: 0;
+    margin: 0;
+  }
+}
+
+.hits {
+  @include flex(column, flex-start, stretch, var(--space-2));
+}
+
+.hit {
+  @include flex(row, flex-start, flex-start, var(--space-3));
+  position: relative;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+
+  &:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-subtle);
+  }
+
+  // вся карточка результата — ссылка; сама ссылка растянута поверх содержимого
+  &__cover {
+    @include cover-link;
+  }
+
+  &__icon {
+    @include flex(row, center, center);
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  &__body {
+    @include flex(column, flex-start, stretch, 4px);
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__caption {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--heading);
+  }
+
+  &__snippet {
+    margin: 0;
+    font-size: var(--fs-md);
+    line-height: 1.5;
+    color: var(--text);
+    overflow-wrap: anywhere;
+
+    mark {
+      padding: 0 2px;
+      border-radius: 3px;
+      background: var(--primary-soft);
+      color: var(--heading);
+      font-weight: 600;
+    }
+  }
+
+  &__meta {
+    @include flex(row, flex-start, center, var(--space-3), wrap);
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+
+  &__author {
+    @include flex(row, flex-start, center, 6px);
+
+    .avatar--sm {
+      width: 20px;
+      height: 20px;
+      font-size: 10px;
+    }
+  }
+}

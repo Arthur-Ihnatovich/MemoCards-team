@@ -1,0 +1,30 @@
+@startuml c4-level2-containers
+' C4, уровень 2: контейнеры (из каких запускаемых частей состоит MemoCards)
+!include <C4/C4_Container>
+
+title MemoCards — контейнеры (C4, уровень 2)
+
+Person(student, "Студент", "Пользователь приложения")
+Person(admin, "Администратор", "Модерация и поддержка")
+
+System_Boundary(memocards, "MemoCards") {
+  Container(spa, "Веб-клиент", "React 18, Vite, SASS, KaTeX; раздаёт nginx", "Экраны приложения в браузере: колоды, повторение, квизы, группы, чат, личные сообщения, поиск, соревнования")
+  Container(api, "API-сервер", "Python 3.14, FastAPI, Uvicorn", "REST API /api/*, WebSocket /ws (чат, личные сообщения, соревнования), бизнес-правила, планировщик повторения, ведущий соревнований")
+  ContainerDb(db, "База данных", "PostgreSQL 17", "Пользователи, колоды, карточки, прогресс, группы, сообщения, соревнования; полнотекстовый поиск")
+  Container(media, "Файловое хранилище", "Папка MEDIA_DIR (том Docker)", "Аватарки и файлы из чатов")
+  Container(logs, "Журналы", "Файлы logs/ с ротацией", "log.txt — сервер, client.txt — ошибки из браузеров")
+}
+
+System_Ext(smtp, "Почтовый сервер", "SMTP: Gmail или Mailpit", "Доставляет письма с кодом подтверждения")
+
+Rel(student, spa, "Открывает сайт", "HTTPS")
+Rel(admin, spa, "Открывает сайт", "HTTPS")
+Rel(spa, api, "Запросы данных", "JSON по HTTPS, JWT")
+Rel(spa, api, "События в реальном времени", "WebSocket")
+Rel(api, db, "Читает и пишет", "SQL, psycopg")
+Rel(api, media, "Сохраняет и отдаёт файлы")
+Rel(api, logs, "Пишет журналы")
+Rel(api, smtp, "Отправляет письма", "SMTP")
+
+SHOW_LEGEND()
+@enduml

@@ -1,0 +1,168 @@
+// Учебные группы: список, страница группы, приглашение, участники, колоды группы.
+export default {
+  'groups.title': { ru: 'Группы', be: 'Групы', en: 'Groups' },
+  'groups.group': { ru: 'Группа', be: 'Група', en: 'Group' },
+  'groups.join': { ru: 'Вступить по коду', be: 'Уступіць па кодзе', en: 'Join with a code' },
+  'groups.create': { ru: 'Создать группу', be: 'Стварыць групу', en: 'Create a group' },
+  'groups.joinTitle': { ru: 'Вступить по приглашению', be: 'Уступіць па запрашэнні', en: 'Join with an invite' },
+  'groups.find': { ru: 'Найти группу', be: 'Знайсці групу', en: 'Find the group' },
+  'groups.codeLabel': { ru: 'Код или ссылка', be: 'Код або спасылка', en: 'Code or link' },
+  'groups.codePlaceholder': { ru: 'Например: K7QX-MA2P', be: 'Напрыклад: K7QX-MA2P', en: 'For example: K7QX-MA2P' },
+  'groups.codeHint': {
+    ru: 'Попросите код у участника группы. Он есть на странице группы, на вкладке «Участники».',
+    be: 'Папрасіце код у ўдзельніка групы. Ён ёсць на старонцы групы, на ўкладцы «Удзельнікі».',
+    en: 'Ask a group member for the code. It is on the group page, in the “Members” tab.',
+  },
+  'groups.codeRequired': {
+    ru: 'Введите код из приглашения',
+    be: 'Увядзіце код з запрашэння',
+    en: 'Enter the code from the invite',
+  },
+  'groups.empty.title': { ru: 'Вы пока не в группе', be: 'Вы пакуль не ў групе', en: "You're not in a group yet" },
+  'groups.empty.text': {
+    ru: 'Создайте группу для своего потока и отправьте одногруппникам ссылку. В группе есть общий чат и общие колоды.',
+    be: 'Стварыце групу для свайго патоку і адпраўце аднагрупнікам спасылку. У групе ёсць агульны чат і агульныя калоды.',
+    en: 'Create a group for your class and send the link to classmates. A group has a shared chat and shared decks.',
+  },
+
+  // строка группы в списке
+  'groups.owner': { ru: 'владелец', be: 'уладальнік', en: 'owner' },
+  'groups.online': { ru: '{n} онлайн', be: '{n} анлайн', en: '{n} online' },
+  'groups.sharedCard': { ru: 'поделился карточкой', be: 'падзяліўся карткай', en: 'shared a card' },
+  'groups.unreadMessages': {
+    ru: 'Непрочитанных сообщений: {n}',
+    be: 'Непрачытаных паведамленняў: {n}',
+    en: 'Unread messages: {n}',
+  },
+
+  // страница группы
+  'groups.deckOfGroup': { ru: 'колода группы', be: 'калода групы', en: 'group deck' },
+  'groups.myDeck': { ru: 'моя колода', be: 'мая калода', en: 'my deck' },
+  'groups.newCodeTitle': { ru: 'Выпустить новый код?', be: 'Выпусціць новы код?', en: 'Create a new code?' },
+  'groups.newCodeText': {
+    ru: 'Старая ссылка-приглашение перестанет работать.',
+    be: 'Старая спасылка-запрашэнне перастане працаваць.',
+    en: 'The old invite link will stop working.',
+  },
+  'groups.newCode': { ru: 'Новый код', be: 'Новы код', en: 'New code' },
+  'groups.newCodeReady': { ru: 'Новый код готов', be: 'Новы код гатовы', en: 'The new code is ready' },
+  'groups.leaveTitle': { ru: 'Выйти из «{name}»?', be: 'Выйсці з «{name}»?', en: 'Leave “{name}”?' },
+  'groups.leaveText': {
+    ru: 'Ваши колоды пропадут из группы. Вернуться можно по приглашению.',
+    be: 'Вашы калоды знікнуць з групы. Вярнуцца можна па запрашэнні.',
+    en: 'Your decks will be removed from the group. You can come back with an invite.',
+  },
+  'groups.leave': { ru: 'Выйти', be: 'Выйсці', en: 'Leave' },
+  'groups.left': { ru: 'Вы вышли из группы', be: 'Вы выйшлі з групы', en: 'You left the group' },
+  'groups.deleteTitle': { ru: 'Удалить «{name}»?', be: 'Выдаліць «{name}»?', en: 'Delete “{name}”?' },
+  'groups.deleteText': {
+    ru: 'Чат и список участников будут удалены у всех. Колоды останутся у их авторов.',
+    be: 'Чат і спіс удзельнікаў будуць выдалены ва ўсіх. Калоды застануцца ў іх аўтараў.',
+    en: 'The chat and member list will be deleted for everyone. Decks stay with their authors.',
+  },
+  'groups.delete': { ru: 'Удалить группу', be: 'Выдаліць групу', en: 'Delete group' },
+  'groups.deleted': { ru: 'Группа удалена', be: 'Група выдалена', en: 'Group deleted' },
+  'groups.deletedNamed': { ru: 'Группа «{name}» удалена', be: 'Група «{name}» выдалена', en: 'The group “{name}” was deleted' },
+  'groups.removedYou': { ru: 'Вас исключили из группы', be: 'Вас выключылі з групы', en: 'You were removed from the group' },
+  'groups.actions': { ru: 'Действия с группой', be: 'Дзеянні з групай', en: 'Group actions' },
+  'groups.settings': { ru: 'Настройки группы', be: 'Налады групы', en: 'Group settings' },
+  'groups.shareDeck': { ru: 'Поделиться колодой', be: 'Падзяліцца калодай', en: 'Share a deck' },
+  'groups.newInvite': { ru: 'Новый код приглашения', be: 'Новы код запрашэння', en: 'New invite code' },
+  'groups.leaveGroup': { ru: 'Выйти из группы', be: 'Выйсці з групы', en: 'Leave group' },
+  'groups.sections': { ru: 'Разделы группы', be: 'Раздзелы групы', en: 'Group sections' },
+  'groups.tab.chat': { ru: 'Чат', be: 'Чат', en: 'Chat' },
+  'groups.tab.decks': { ru: 'Колоды ({n})', be: 'Калоды ({n})', en: 'Decks ({n})' },
+  'groups.tab.members': { ru: 'Участники ({n})', be: 'Удзельнікі ({n})', en: 'Members ({n})' },
+  'groups.tab.rooms': { ru: 'Соревнования', be: 'Спаборніцтвы', en: 'Contests' },
+  'groups.chatLabel': { ru: 'Чат группы', be: 'Чат групы', en: 'Group chat' },
+  'groups.adminReadonly': {
+    ru: 'Вы смотрите группу как администратор. Писать в чат могут только участники.',
+    be: 'Вы праглядаеце групу як адміністратар. Пісаць у чат могуць толькі ўдзельнікі.',
+    en: "You're viewing the group as an administrator. Only members can write in the chat.",
+  },
+
+  // форма группы
+  'groupForm.new': { ru: 'Новая группа', be: 'Новая група', en: 'New group' },
+  'groupForm.settings': { ru: 'Настройки группы', be: 'Налады групы', en: 'Group settings' },
+  'groupForm.saved': { ru: 'Группа сохранена', be: 'Група захавана', en: 'Group saved' },
+  'groupForm.created': {
+    ru: 'Группа создана. Пригласите одногруппников во вкладке «Участники»',
+    be: 'Група створана. Запрасіце аднагрупнікаў ва ўкладцы «Удзельнікі»',
+    en: 'Group created. Invite classmates from the “Members” tab',
+  },
+  'groupForm.name': { ru: 'Название', be: 'Назва', en: 'Name' },
+  'groupForm.namePlaceholder': { ru: 'ИН-3 · Матан к зачёту', be: 'ІН-3 · Матан да заліку', en: 'CS-3 · Calculus exam prep' },
+  'groupForm.subject': { ru: 'Предмет', be: 'Прадмет', en: 'Subject' },
+  'groupForm.subjectPlaceholder': { ru: 'Математика', be: 'Матэматыка', en: 'Mathematics' },
+  'groupForm.description': { ru: 'Описание', be: 'Апісанне', en: 'Description' },
+  'groupForm.descriptionPlaceholder': {
+    ru: 'Чем занимается группа (необязательно)',
+    be: 'Чым займаецца група (неабавязкова)',
+    en: 'What the group is about (optional)',
+  },
+
+  // колоды группы
+  'groupDecks.removeTitle': {
+    ru: 'Убрать «{title}» из группы?',
+    be: 'Прыбраць «{title}» з групы?',
+    en: 'Remove “{title}” from the group?',
+  },
+  'groupDecks.removeText': {
+    ru: 'Колода останется у автора, но участники группы перестанут её видеть.',
+    be: 'Калода застанецца ў аўтара, але ўдзельнікі групы перастануць яе бачыць.',
+    en: 'The deck stays with its author, but group members will no longer see it.',
+  },
+  'groupDecks.remove': { ru: 'Убрать', be: 'Прыбраць', en: 'Remove' },
+  'groupDecks.removed': {
+    ru: 'Колода убрана из группы',
+    be: 'Калода прыбрана з групы',
+    en: 'The deck was removed from the group',
+  },
+  'groupDecks.empty.title': { ru: 'В группе пока нет колод', be: 'У групе пакуль няма калод', en: 'No decks in the group yet' },
+  'groupDecks.empty.text': {
+    ru: 'Поделитесь колодой, и её смогут учить все участники.',
+    be: 'Падзяліцеся калодай, і яе змогуць вучыць усе ўдзельнікі.',
+    en: 'Share a deck so every member can study it.',
+  },
+  'groupDecks.actions': { ru: 'Действия с колодой «{title}»', be: 'Дзеянні з калодай «{title}»', en: 'Actions for “{title}”' },
+  'groupDecks.removeFromGroup': { ru: 'Убрать из группы', be: 'Прыбраць з групы', en: 'Remove from group' },
+
+  // участники
+  'members.removeTitle': { ru: 'Исключить {name}?', be: 'Выключыць {name}?', en: 'Remove {name}?' },
+  'members.removeText': {
+    ru: 'Участник потеряет доступ к чату и колодам группы. Вернуться он сможет только по новому приглашению.',
+    be: 'Удзельнік страціць доступ да чата і калод групы. Вярнуцца ён зможа толькі па новым запрашэнні.',
+    en: 'They will lose access to the group chat and decks and can only come back with a new invite.',
+  },
+  'members.remove': { ru: 'Исключить', be: 'Выключыць', en: 'Remove' },
+  'members.removed': { ru: '{name} больше не в группе', be: '{name} больш не ў групе', en: '{name} is no longer in the group' },
+  'members.online': { ru: 'онлайн', be: 'анлайн', en: 'online' },
+  'members.offline': { ru: 'не в сети', be: 'не ў сетцы', en: 'offline' },
+  'members.youSuffix': { ru: ' (вы)', be: ' (вы)', en: ' (you)' },
+  'members.invite': { ru: 'Пригласить в группу', be: 'Запрасіць у групу', en: 'Invite to the group' },
+  'members.inviteText': {
+    ru: 'Отправьте ссылку одногруппникам или продиктуйте код. Его вводят в разделе «Группы».',
+    be: 'Адпраўце спасылку аднагрупнікам або прадыктуйце код. Яго ўводзяць у раздзеле «Групы».',
+    en: 'Send the link to classmates or read out the code. It is entered in the “Groups” section.',
+  },
+  'members.code': { ru: 'Код приглашения: {code}', be: 'Код запрашэння: {code}', en: 'Invite code: {code}' },
+  'members.copyLink': { ru: 'Скопировать ссылку', be: 'Скапіяваць спасылку', en: 'Copy link' },
+  'members.copied': { ru: 'Ссылка-приглашение скопирована', be: 'Спасылка-запрашэнне скапіявана', en: 'Invite link copied' },
+
+  // приглашение по ссылке
+  'join.title': { ru: 'Приглашение в группу', be: 'Запрашэнне ў групу', en: 'Group invitation' },
+  'join.joined': { ru: 'Вы в группе «{name}»', be: 'Вы ў групе «{name}»', en: 'You joined “{name}”' },
+  'join.broken': { ru: 'Приглашение не работает', be: 'Запрашэнне не працуе', en: "The invite doesn't work" },
+  'join.askNew': {
+    ru: '{error}. Попросите у владельца группы новую ссылку.',
+    be: '{error}. Папрасіце ва ўладальніка групы новую спасылку.',
+    en: '{error}. Ask the group owner for a new link.',
+  },
+  'join.toGroups': { ru: 'К группам', be: 'Да груп', en: 'Back to groups' },
+  'join.subject': { ru: 'Предмет:', be: 'Прадмет:', en: 'Subject:' },
+  'join.members': { ru: 'Участников:', be: 'Удзельнікаў:', en: 'Members:' },
+  'join.owner': { ru: 'Владелец:', be: 'Уладальнік:', en: 'Owner:' },
+  'join.open': { ru: 'Открыть группу', be: 'Адкрыць групу', en: 'Open the group' },
+  'join.join': { ru: 'Вступить в группу', be: 'Уступіць у групу', en: 'Join the group' },
+  'join.notNow': { ru: 'Не сейчас', be: 'Не зараз', en: 'Not now' },
+};

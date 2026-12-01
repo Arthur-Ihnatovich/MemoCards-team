@@ -1,0 +1,28 @@
+# окружение
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# секреты и локальные настройки
+.env
+
+# журналы приложения (log.txt и его ротации) — в репозиторий не попадают
+logs/
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# загруженные файлы и письма режима разработки
+media/
+mail-outbox/

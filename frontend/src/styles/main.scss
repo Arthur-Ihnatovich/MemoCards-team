@@ -1,0 +1,25 @@
+// Точка входа стилей. Порядок: токены → оформления → база → раскладка → компоненты → страницы → утилиты.
+// _cherry подключается после страниц: его правила вложены в html[data-skin='cherry'] и переопределяют форму.
+// Утилиты (.ml-auto, .mt-4 …) — в самом конце: класс-помощник, написанный в JSX, должен побеждать
+// обычные правила компонентов. Например, .btn обнуляет margin, и без этого .ml-auto на кнопке не работал.
+@use 'tokens';
+@use 'skins';
+@use 'base';
+@use 'layout';
+@use 'components/controls';
+@use 'components/feedback';
+@use 'components/elements';
+@use 'components/math';
+@use 'pages/public';
+@use 'pages/shared';
+@use 'pages/decks';
+@use 'pages/study';
+@use 'pages/quiz';
+@use 'pages/editor';
+@use 'pages/chat';
+@use 'pages/groups';
+@use 'pages/account';
+@use 'pages/search';
+@use 'pages/rooms';
+@use 'cherry';
+@use 'utilities';

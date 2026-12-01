@@ -1,0 +1,67 @@
+@use '../tokens' as *;
+@use '../mixins' as *;
+
+// ---------- профиль ----------
+.profile-id {
+  @include flex(row, flex-start, center, var(--space-4));
+  margin-bottom: var(--space-2);
+}
+
+.narrow-form {
+  max-width: 480px;
+}
+
+.pair {
+  @include flex(column, flex-start, stretch, 18px);
+
+  @include tablet {
+    flex-direction: row;
+
+    > * {
+      flex: 1;
+    }
+  }
+}
+
+// настройки оформления: подпись и переключатель, одна под другой
+.settings {
+  @include flex(column, flex-start, flex-start, 20px);
+}
+
+// ---------- администрирование ----------
+.stat-groups {
+  @include flex(row, flex-start, flex-start, var(--space-4), wrap);
+
+  > * {
+    flex: 1 1 280px;
+  }
+}
+
+.stat-table {
+  td:last-child {
+    text-align: right;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--heading);
+  }
+}
+
+// ---------- аватарка в шапке профиля (задание 6/3) ----------
+.profile-id .avatar--xl {
+  width: 88px;
+  height: 88px;
+  font-size: 30px;
+}
+
+// ---------- подтверждение почты (задание 6/3) ----------
+// поле для шестизначного кода: крупные цифры с разрядкой, чтобы код было легко сверить с письмом
+.code-field .field__input {
+  max-width: 220px;
+  font-size: 24px;
+  letter-spacing: 0.35em;
+  font-variant-numeric: tabular-nums;
+}
+
+.verify-extra {
+  margin-top: var(--space-5);
+}

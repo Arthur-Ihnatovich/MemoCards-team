@@ -1,0 +1,51 @@
+// Личные сообщения и «Поддержка» (задание 6/4).
+export default {
+  'dm.title': { ru: 'Сообщения', be: 'Паведамленні', en: 'Messages' },
+  'dm.new': { ru: 'Новое сообщение', be: 'Новае паведамленне', en: 'New message' },
+  'dm.list': { ru: 'Переписки', be: 'Перапіскі', en: 'Conversations' },
+  'dm.allConversations': { ru: 'Все переписки', be: 'Усе перапіскі', en: 'All conversations' },
+  'dm.support': { ru: 'Поддержка', be: 'Падтрымка', en: 'Support' },
+  'dm.supportHint': {
+    ru: 'Вопросы о MemoCards: отвечает администратор',
+    be: 'Пытанні пра MemoCards: адказвае адміністратар',
+    en: 'Questions about MemoCards, answered by an administrator',
+  },
+  'dm.online': { ru: 'в сети', be: 'у сетцы', en: 'online' },
+  'dm.offline': { ru: 'не в сети', be: 'не ў сетцы', en: 'offline' },
+  'dm.unread': { ru: 'непрочитанных: {n}', be: 'непрачытаных: {n}', en: 'unread: {n}' },
+  'dm.noMessagesYet': { ru: 'Сообщений пока нет', be: 'Паведамленняў пакуль няма', en: 'No messages yet' },
+  'dm.empty.title': { ru: 'Пока ни одной переписки', be: 'Пакуль ніводнай перапіскі', en: 'No conversations yet' },
+  'dm.empty.text': {
+    ru: 'Напишите одногруппнику или в поддержку.',
+    be: 'Напішыце аднагрупніку або ў падтрымку.',
+    en: 'Write to a classmate or to support.',
+  },
+  'dm.choose.title': { ru: 'Выберите переписку', be: 'Выберыце перапіску', en: 'Choose a conversation' },
+  'dm.choose.text': {
+    ru: 'Или начните новую: кнопка «Новое сообщение».',
+    be: 'Або пачніце новую: кнопка «Новае паведамленне».',
+    en: 'Or start a new one with the “New message” button.',
+  },
+  'dm.start.title': { ru: 'Начните разговор', be: 'Пачніце размову', en: 'Start the conversation' },
+  'dm.start.text': {
+    ru: 'Сообщение придёт, даже если собеседник сейчас не в сети.',
+    be: 'Паведамленне прыйдзе, нават калі суразмоўца зараз не ў сетцы.',
+    en: 'The message will be delivered even if they are offline right now.',
+  },
+  'dm.cannotWrite': {
+    ru: 'Написать можно тем, с кем вы в одной учебной группе, и в поддержку.',
+    be: 'Напісаць можна тым, з кім вы ў адной навучальнай групе, і ў падтрымку.',
+    en: 'You can write to people from your study groups and to support.',
+  },
+  'dm.findPeople': { ru: 'Найти по имени', be: 'Знайсці па імені', en: 'Find by name' },
+  'dm.noContacts.title': { ru: 'Никого не нашлось', be: 'Нікога не знайшлося', en: 'Nobody found' },
+  'dm.noContacts.text': {
+    ru: 'Писать можно людям из ваших учебных групп. Вступите в группу по приглашению.',
+    be: 'Пісаць можна людзям з вашых навучальных груп. Уступіце ў групу па запрашэнні.',
+    en: 'You can write to people from your study groups. Join a group with an invite.',
+  },
+  'dm.write': { ru: 'Написать', be: 'Напісаць', en: 'Message' },
+  'dm.writeTo': { ru: 'Написать {name}', be: 'Напісаць {name}', en: 'Message {name}' },
+  'dm.chatWith': { ru: 'Переписка с {name}', be: 'Перапіска з {name}', en: 'Conversation with {name}' },
+  'dm.you': { ru: 'Вы: {text}', be: 'Вы: {text}', en: 'You: {text}' },
+};

@@ -1,0 +1,86 @@
+# Запуск всего MemoCards одной командой (из папки deploy):
+#   cp .env.example .env      # и впишите свои значения
+#   docker compose up --build
+#
+# Ожидается, что репозитории backend и frontend лежат рядом:
+#   TechProgram/backend   ← этот репозиторий
+#   TechProgram/frontend
+#
+# После запуска: сайт http://localhost:8080, API и Swagger http://localhost:8000/docs,
+# письма (коды подтверждения почты) http://localhost:8025.
+# Проверка: GET http://localhost:8000/api/health
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-memocards}
+      POSTGRES_USER: ${POSTGRES_USER:-memocards}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в deploy/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Тестовый почтовый сервер: принимает все письма по SMTP и показывает их на странице
+  # http://localhost:8025. Наружу письма не уходят. Для настоящей отправки (Gmail, Яндекс)
+  # задайте SMTP_* в deploy/.env, тогда этот сервис можно не запускать.
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+
+  backend:
+    build:
+      context: ..
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-memocards}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-memocards}
+      JWT_SECRET: ${JWT_SECRET:?Задайте JWT_SECRET в deploy/.env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      # адрес сайта для ссылок в письмах (/verify-email?token=…)
+      FRONTEND_URL: ${PUBLIC_SITE_URL:-http://localhost:8080}
+      LOG_TO_FILE: "true"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      MAIL_BACKEND: smtp
+      MAIL_FROM: ${MAIL_FROM:-MemoCards <no-reply@memocards.local>}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_SECURITY: ${SMTP_SECURITY:-none}
+      MEDIA_DIR: /app/media
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+    volumes:
+      - backend-logs:/app/logs
+      - media:/app/media # аватарки и файлы из чатов переживают пересборку образа
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ../../frontend
+      args:
+        # адрес API, который «зашивается» в сборку фронтенда (как его видит браузер)
+        VITE_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  pgdata:
+  backend-logs:
+  media:

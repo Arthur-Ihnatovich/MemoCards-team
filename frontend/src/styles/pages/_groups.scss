@@ -1,0 +1,24 @@
+@use '../tokens' as *;
+@use '../mixins' as *;
+
+// ---------- учебные группы ----------
+.invite-box {
+  @include card-box;
+  @include flex(column, flex-start, flex-start, 10px);
+  margin-top: 20px;
+  padding: var(--space-4);
+  background: var(--bg-subtle);
+
+  &__code {
+    font-family: $font-mono;
+    font-size: var(--fs-card);
+    letter-spacing: 0.08em;
+    color: var(--heading);
+  }
+}
+
+.members {
+  .list__item .tag {
+    margin-left: auto;
+  }
+}

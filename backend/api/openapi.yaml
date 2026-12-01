@@ -1,0 +1,6417 @@
+openapi: 3.1.0
+info:
+  title: MemoCards API
+  description: "\n**MemoCards** — учебные карточки с формулами LaTeX, интервальное\
+    \ повторение (SM-2),\nквизы и учебные группы с чатом в реальном времени.\n\n###\
+    \ Как попробовать\n1. `POST /api/auth/register` или `POST /api/auth/login` → в\
+    \ ответе `tokens.access_token`.\n2. Кнопка **Authorize** вверху: email в поле\
+    \ *username*, пароль — в *password*.\n3. Дальше все запросы выполняются от имени\
+    \ этого пользователя.\n\nПосле регистрации на почту приходит код: `POST /api/auth/verify-email`.\
+    \ Пока почта не подтверждена,\nостальные эндпоинты отвечают 403 `email_not_verified`.\
+    \ В режиме разработки письма не уходят\nв интернет, а лежат в папке `mail-outbox/`\
+    \ (и тема письма с кодом видна в журнале сервера).\n\n### Ошибки\nЛюбая ошибка\
+    \ возвращается в одном формате:\n```json\n{\"error\": {\"code\": \"email_taken\"\
+    , \"message\": \"Этот email уже зарегистрирован\",\n           \"fields\": {\"\
+    email\": \"Этот email уже зарегистрирован\"}}}\n```\n`fields` — сообщения для\
+    \ конкретных полей формы (их показывает фронтенд).\n\n### WebSocket `/ws?token=<access_token>`\n\
+    Одно соединение на клиента. Сообщения — JSON `{\"type\", \"channel\", \"payload\"\
+    }`.\nКаналы: `group:<id>` — чат группы, `dm:<id собеседника>` — личная переписка,\n\
+    `room:<id>` — соревнование (вопросы, ответы `room_answer`, счёт; `room_sync` —\
+    \ где сейчас игра).\nКлиент отправляет `message`, `typing`, `ping`; сервер присылает\
+    \ `hello` (кто онлайн),\n`message`, `presence`, `typing`, `message_deleted`, `member_joined`,\
+    \ `member_left`,\n`group_decks_changed`, `group_updated`, `group_deleted`, `removed_from_group`,\n\
+    личные: `direct_message`, `direct_message_deleted`, `direct_read`; а также `error`,\
+    \ `pong`.\nСообщение группы мгновенно доставляется всем её участникам, которые\
+    \ онлайн;\nличное — во все вкладки получателя (а если он офлайн, ждёт его в базе).\n"
+  version: 0.5.0
+paths:
+  /api/auth/register:
+    post:
+      tags:
+      - Авторизация
+      summary: Регистрация
+      description: 'Создаёт аккаунт, сразу выполняет вход и отправляет на почту код
+        подтверждения.
+
+
+        Пока почта не подтверждена (`user.email_verified = false`), доступны только
+        профиль,
+
+        выход и эндпоинты подтверждения; остальные отвечают 403 `email_not_verified`.'
+      operationId: register_api_auth_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthOut'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: &id001
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/auth/login:
+    post:
+      tags:
+      - Авторизация
+      summary: Вход
+      description: 429 `too_many_attempts` — с этим email было слишком много неудачных
+        попыток, вход на время закрыт.
+      operationId: login_api_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: Слишком частые запросы
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/auth/token:
+    post:
+      tags:
+      - Авторизация
+      summary: Вход через форму OAuth2 (для кнопки Authorize в Swagger)
+      description: В поле username укажите email.
+      operationId: token_api_auth_token_post
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Body_token_api_auth_token_post'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuthTokenOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: Слишком частые запросы
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/auth/refresh:
+    post:
+      tags:
+      - Авторизация
+      summary: Обновить пару токенов
+      description: Старый refresh-токен отзывается, выдаётся новая пара (ротация).
+      operationId: refresh_api_auth_refresh_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokensOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/auth/logout:
+    post:
+      tags:
+      - Авторизация
+      summary: Выход
+      description: Отзывает refresh-токен. Повторный выход с тем же токеном — тоже
+        204.
+      operationId: logout_api_auth_logout_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshIn'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/auth/me:
+    get:
+      tags:
+      - Авторизация
+      summary: Текущий пользователь
+      operationId: me_api_auth_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - OAuth2PasswordBearer: []
+  /api/auth/verify-email:
+    post:
+      tags:
+      - Авторизация
+      summary: Подтвердить почту кодом из письма
+      description: '422 `invalid_code` — неверный код (в `fields.code` — сколько попыток
+        осталось),
+
+        `code_expired` — код устарел, нужен новый.'
+      operationId: verify_email_api_auth_verify_email_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyCodeIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - OAuth2PasswordBearer: []
+  /api/auth/verify-email/resend:
+    post:
+      tags:
+      - Авторизация
+      summary: Отправить код ещё раз
+      description: Не чаще раза в минуту (429 `resend_too_soon`). Старые коды после
+        этого не действуют.
+      operationId: resend_code_api_auth_verify_email_resend_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeSentOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Слишком частые запросы
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Не работает внешняя служба, например почтовый сервер
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - OAuth2PasswordBearer: []
+  /api/auth/verify-email/link:
+    post:
+      tags:
+      - Авторизация
+      summary: Подтвердить почту по ссылке из письма
+      description: 'Ссылка из письма ведёт на страницу сайта `/verify-email?token=…`,
+        а она вызывает этот эндпоинт.
+
+        Вход не нужен: письмо часто открывают на другом устройстве. Подходит и для
+        регистрации,
+
+        и для смены почты (`purpose` в ответе).'
+      operationId: verify_link_api_auth_verify_email_link_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyLinkIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyLinkOut'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/users/me:
+    get:
+      tags:
+      - Профиль
+      summary: Мой профиль
+      operationId: get_profile_api_users_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - OAuth2PasswordBearer: []
+    patch:
+      tags:
+      - Профиль
+      summary: Изменить профиль и настройки
+      operationId: update_profile_api_users_me_patch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdate'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - OAuth2PasswordBearer: []
+  /api/users/me/password:
+    post:
+      tags:
+      - Профиль
+      summary: Сменить пароль
+      description: Все остальные сессии завершаются, текущая получает новую пару токенов.
+      operationId: change_password_api_users_me_password_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokensOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - OAuth2PasswordBearer: []
+  /api/users/me/email:
+    post:
+      tags:
+      - Профиль
+      summary: 'Сменить почту: отправить код на новый адрес'
+      description: 'Почта меняется только после ввода кода (`POST /api/users/me/email/confirm`)
+        или перехода по ссылке.
+
+        Работает и до подтверждения почты: так можно исправить опечатку в адресе.'
+      operationId: request_email_change_api_users_me_email_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailChangeIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeSentOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: Слишком частые запросы
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Не работает внешняя служба, например почтовый сервер
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - OAuth2PasswordBearer: []
+  /api/users/me/email/confirm:
+    post:
+      tags:
+      - Профиль
+      summary: 'Сменить почту: ввести код из письма'
+      operationId: confirm_email_change_api_users_me_email_confirm_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyCodeIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - OAuth2PasswordBearer: []
+  /api/users/me/avatar:
+    put:
+      tags:
+      - Профиль
+      summary: Загрузить аватарку
+      description: Сайт сам обрезает картинку до квадрата 256×256 перед отправкой.
+        Старая аватарка удаляется.
+      operationId: upload_avatar_api_users_me_avatar_put
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_upload_avatar_api_users_me_avatar_put'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - OAuth2PasswordBearer: []
+    delete:
+      tags:
+      - Профиль
+      summary: Удалить аватарку
+      operationId: delete_avatar_api_users_me_avatar_delete
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - OAuth2PasswordBearer: []
+  /api/decks:
+    get:
+      tags:
+      - Колоды и карточки
+      summary: Мои колоды
+      operationId: my_decks_api_decks_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/DeckSummary'
+                type: array
+                title: Response My Decks Api Decks Get
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - OAuth2PasswordBearer: []
+    post:
+      tags:
+      - Колоды и карточки
+      summary: Создать колоду
+      operationId: create_deck_api_decks_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeckCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - OAuth2PasswordBearer: []
+  /api/decks/catalog:
+    get:
+      tags:
+      - Колоды и карточки
+      summary: Каталог публичных колод
+      operationId: catalog_api_decks_catalog_get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          description: Поиск по названию и описанию
+          title: Q
+        description: Поиск по названию и описанию
+      - name: tag
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 40
+          - type: 'null'
+          title: Tag
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 20
+          title: Size
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_DeckOut_'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/decks/tags:
+    get:
+      tags:
+      - Колоды и карточки
+      summary: Популярные теги каталога
+      operationId: popular_tags_api_decks_tags_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TagOut'
+                type: array
+                title: Response Popular Tags Api Decks Tags Get
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - OAuth2PasswordBearer: []
+  /api/decks/{deck_id}:
+    get:
+      tags:
+      - Колоды и карточки
+      summary: Колода
+      operationId: get_deck_api_decks__deck_id__get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: deck_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deck Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckDetail'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+    patch:
+      tags:
+      - Колоды и карточки
+      summary: Изменить колоду
+      operationId: update_deck_api_decks__deck_id__patch
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: deck_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deck Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeckUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+    delete:
+      tags:
+      - Колоды и карточки
+      summary: Удалить колоду
+      operationId: delete_deck_api_decks__deck_id__delete
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: deck_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deck Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/decks/{deck_id}/copy:
+    post:
+      tags:
+      - Колоды и карточки
+      summary: Скопировать колоду себе
+      operationId: copy_deck_api_decks__deck_id__copy_post
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: deck_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deck Id
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/decks/{deck_id}/stats:
+    get:
+      tags:
+      - Колоды и карточки
+      summary: Статистика колоды
+      operationId: deck_stats_api_decks__deck_id__stats_get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: deck_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deck Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckStats'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/decks/{deck_id}/cards:
+    get:
+      tags:
+      - Колоды и карточки
+      summary: Карточки колоды
+      operationId: list_cards_api_decks__deck_id__cards_get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: deck_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deck Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CardOut'
+                title: Response List Cards Api Decks  Deck Id  Cards Get
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+    post:
+      tags:
+      - Колоды и карточки
+      summary: Добавить карточку
+      operationId: create_card_api_decks__deck_id__cards_post
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: deck_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deck Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/decks/{deck_id}/cards/order:
+    put:
+      tags:
+      - Колоды и карточки
+      summary: Изменить порядок карточек
+      operationId: reorder_cards_api_decks__deck_id__cards_order_put
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: deck_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deck Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardsOrder'
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/decks/{deck_id}/import:
+    post:
+      tags:
+      - Колоды и карточки
+      summary: Импорт карточек из текста
+      description: 'Одна строка — одна карточка: «вопрос ; ответ». С `dry_run: true`
+        только предпросмотр.'
+      operationId: import_cards_api_decks__deck_id__import_post
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: deck_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deck Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportResultOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/cards/{card_id}:
+    get:
+      tags:
+      - Колоды и карточки
+      summary: Карточка
+      operationId: get_card_api_cards__card_id__get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: card_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Card Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+    patch:
+      tags:
+      - Колоды и карточки
+      summary: Изменить карточку
+      operationId: update_card_api_cards__card_id__patch
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: card_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Card Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+    delete:
+      tags:
+      - Колоды и карточки
+      summary: Удалить карточку
+      operationId: delete_card_api_cards__card_id__delete
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: card_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Card Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/study/summary:
+    get:
+      tags:
+      - Обучение
+      summary: Сводка на сегодня
+      operationId: summary_api_study_summary_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudySummaryOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - OAuth2PasswordBearer: []
+  /api/study/activity:
+    get:
+      tags:
+      - Обучение
+      summary: Активность по дням (тепловая карта)
+      operationId: activity_api_study_activity_get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 400
+          minimum: 7
+          default: 182
+          title: Days
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/study/decks/{deck_id}/queue:
+    get:
+      tags:
+      - Обучение
+      summary: Очередь карточек для повторения
+      description: 'Сначала изучаемые (шаги обучения, на 20 минут вперёд), затем выученные,
+        которым пора
+
+        повториться сегодня, затем новые — с учётом дневных лимитов. `limit` ограничивает
+
+        изучаемые и повторения вместе; новые добавляются в оставшееся место.'
+      operationId: queue_api_study_decks__deck_id__queue_get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: deck_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deck Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudyQueueOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/study/reviews:
+    post:
+      tags:
+      - Обучение
+      summary: Ответ на карточку
+      description: 'Оценка от 0 до 5: «Не помню» / «Снова» = 1, «Трудно» = 3, «Хорошо»
+        / «Помню» = 4, «Легко» = 5.
+
+
+        Алгоритм — SM-2 с шагами обучения, как в Anki (app/core/sm2.py). Если карточка
+        осталась
+
+        на шаге обучения, `due_in_seconds` и `again` говорят, когда и как показать
+        её снова в этой сессии.'
+      operationId: review_api_study_reviews_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - OAuth2PasswordBearer: []
+  /api/study/reviews/undo:
+    post:
+      tags:
+      - Обучение
+      summary: Отменить ответ на карточку
+      description: 'Передайте `review_id` из POST /reviews, чтобы отменить этот ответ.
+
+        Если его уже отменили или позже ответили на ту же карточку, вернётся 409 `review_changed`.
+
+        Без параметра отменяется последний ответ пользователя во всех колодах (409
+        `nothing_to_undo`, если его нет).'
+      operationId: undo_review_api_study_reviews_undo_post
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: review_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Review Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudyCardOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/quizzes:
+    post:
+      tags:
+      - Квизы
+      summary: Начать квиз по колоде
+      description: 409 `not_enough_cards` — в колоде меньше 4 карточек с разными ответами.
+      operationId: create_quiz_api_quizzes_post
+      security:
+      - OAuth2PasswordBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+    get:
+      tags:
+      - Квизы
+      summary: История квизов
+      operationId: history_api_quizzes_get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: deck_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Deck Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          description: Сколько последних квизов вернуть
+          default: 20
+          title: Limit
+        description: Сколько последних квизов вернуть
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QuizHistoryItem'
+                title: Response History Api Quizzes Get
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/quizzes/{quiz_id}:
+    get:
+      tags:
+      - Квизы
+      summary: Квиз
+      operationId: get_quiz_api_quizzes__quiz_id__get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: quiz_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Quiz Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/quizzes/{quiz_id}/submit:
+    post:
+      tags:
+      - Квизы
+      summary: Отправить ответы
+      description: Возвращает результат с правильными ответами.
+      operationId: submit_quiz_api_quizzes__quiz_id__submit_post
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: quiz_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Quiz Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizSubmitIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/groups:
+    get:
+      tags:
+      - Учебные группы и чат
+      summary: Мои группы
+      operationId: my_groups_api_groups_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/GroupSummary'
+                type: array
+                title: Response My Groups Api Groups Get
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - OAuth2PasswordBearer: []
+    post:
+      tags:
+      - Учебные группы и чат
+      summary: Создать группу
+      operationId: create_group_api_groups_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupDetail'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - OAuth2PasswordBearer: []
+  /api/groups/invite/{code}:
+    get:
+      tags:
+      - Учебные группы и чат
+      summary: Группа по коду приглашения
+      operationId: preview_invite_api_groups_invite__code__get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Code
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupPreview'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/groups/join:
+    post:
+      tags:
+      - Учебные группы и чат
+      summary: Вступить по коду
+      operationId: join_group_api_groups_join_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupDetail'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - OAuth2PasswordBearer: []
+  /api/groups/{group_id}:
+    get:
+      tags:
+      - Учебные группы и чат
+      summary: 'Группа: участники и колоды'
+      operationId: get_group_api_groups__group_id__get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Group Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupDetail'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+    patch:
+      tags:
+      - Учебные группы и чат
+      summary: Изменить группу
+      operationId: update_group_api_groups__group_id__patch
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Group Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupDetail'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+    delete:
+      tags:
+      - Учебные группы и чат
+      summary: Удалить группу
+      operationId: delete_group_api_groups__group_id__delete
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Group Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/groups/{group_id}/leave:
+    post:
+      tags:
+      - Учебные группы и чат
+      summary: Выйти из группы
+      operationId: leave_group_api_groups__group_id__leave_post
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Group Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/groups/{group_id}/members/{user_id}:
+    delete:
+      tags:
+      - Учебные группы и чат
+      summary: Исключить участника
+      operationId: remove_member_api_groups__group_id__members__user_id__delete
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Group Id
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/groups/{group_id}/invite-code:
+    post:
+      tags:
+      - Учебные группы и чат
+      summary: Перевыпустить код приглашения
+      operationId: regenerate_code_api_groups__group_id__invite_code_post
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Group Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteCodeOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/groups/{group_id}/decks:
+    post:
+      tags:
+      - Учебные группы и чат
+      summary: Поделиться колодой с группой
+      operationId: share_deck_api_groups__group_id__decks_post
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Group Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareDeckIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupDeckOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/groups/{group_id}/decks/{deck_id}:
+    delete:
+      tags:
+      - Учебные группы и чат
+      summary: Убрать колоду из группы
+      operationId: unshare_deck_api_groups__group_id__decks__deck_id__delete
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Group Id
+      - name: deck_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deck Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/groups/{group_id}/messages:
+    get:
+      tags:
+      - Учебные группы и чат
+      summary: История чата
+      description: 'Последние сообщения группы. Чтобы подгрузить более ранние, передайте
+        `before` и `before_id`
+
+        первого (самого старого) из уже загруженных сообщений.'
+      operationId: history_api_groups__group_id__messages_get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Group Id
+      - name: before
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Время первого уже загруженного сообщения
+          title: Before
+        description: Время первого уже загруженного сообщения
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          description: Его id — на случай одинакового времени
+          title: Before Id
+        description: Его id — на случай одинакового времени
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagePage'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+    post:
+      tags:
+      - Учебные группы и чат
+      summary: Отправить сообщение (без WebSocket)
+      description: 'Обычно сообщения отправляются через WebSocket `/ws`; этот метод
+        — запасной путь.
+
+        Сообщение в любом случае рассылается всем участникам группы онлайн.'
+      operationId: post_message_api_groups__group_id__messages_post
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Group Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: Слишком частые запросы
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/groups/{group_id}/read:
+    post:
+      tags:
+      - Учебные группы и чат
+      summary: Отметить чат прочитанным
+      operationId: mark_read_api_groups__group_id__read_post
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Group Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/messages/{message_id}:
+    delete:
+      tags:
+      - Учебные группы и чат
+      summary: Удалить сообщение
+      operationId: delete_message_api_messages__message_id__delete
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: message_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Message Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/dialogs:
+    get:
+      tags:
+      - Личные сообщения
+      summary: Мои переписки
+      description: 'Свежие переписки сверху, у каждой — последнее сообщение и число
+        непрочитанных.
+
+        «Поддержка» есть в списке всегда, даже если вы ей ещё не писали.'
+      operationId: my_dialogs_api_dialogs_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/DialogOut'
+                type: array
+                title: Response My Dialogs Api Dialogs Get
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - OAuth2PasswordBearer: []
+  /api/dialogs/contacts:
+    get:
+      tags:
+      - Личные сообщения
+      summary: Кому можно написать
+      description: «Поддержка» и люди из ваших учебных групп.
+      operationId: contacts_api_dialogs_contacts_get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 60
+          - type: 'null'
+          description: Часть имени
+          title: Q
+        description: Часть имени
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DialogPeer'
+                title: Response Contacts Api Dialogs Contacts Get
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/dialogs/{peer_id}:
+    get:
+      tags:
+      - Личные сообщения
+      summary: Собеседник
+      description: Имя, аватарка, онлайн ли он и можно ли ему писать.
+      operationId: peer_api_dialogs__peer_id__get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: peer_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Peer Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DialogPeer'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/dialogs/{peer_id}/messages:
+    get:
+      tags:
+      - Личные сообщения
+      summary: История переписки
+      operationId: history_api_dialogs__peer_id__messages_get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: peer_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Peer Id
+      - name: before
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Время первого уже загруженного сообщения
+          title: Before
+        description: Время первого уже загруженного сообщения
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          description: Его id — на случай одинакового времени
+          title: Before Id
+        description: Его id — на случай одинакового времени
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagePage'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+    post:
+      tags:
+      - Личные сообщения
+      summary: Написать личное сообщение
+      description: 'Получатель онлайн — сообщение придёт ему сразу (событие `direct_message`
+        по WebSocket).
+
+        Офлайн — увидит его при следующем входе: в списке переписок будет счётчик
+        непрочитанного.
+
+        403 `cannot_write` — с этим человеком у вас нет общей группы.'
+      operationId: send_api_dialogs__peer_id__messages_post
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: peer_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Peer Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: Слишком частые запросы
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/dialogs/{peer_id}/read:
+    post:
+      tags:
+      - Личные сообщения
+      summary: Отметить переписку прочитанной
+      description: 'Собеседнику придёт `direct_read`: у его сообщений появится отметка
+        «прочитано».'
+      operationId: mark_read_api_dialogs__peer_id__read_post
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: peer_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Peer Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/uploads:
+    post:
+      tags:
+      - Файлы
+      summary: Загрузить файл для чата
+      description: 'Сначала файл загружается сюда, потом его `id` передаётся в сообщении:
+
+        `"attachment": {"type": "file", "upload_id": "…"}`. Тип файла сервер определяет
+        по содержимому:
+
+        переименованный в .png HTML-файл не пройдёт.'
+      operationId: upload_file_api_uploads_post
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_upload_file_api_uploads_post'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - OAuth2PasswordBearer: []
+  /api/uploads/{upload_id}:
+    get:
+      tags:
+      - Файлы
+      summary: Скачать файл
+      description: 'Без входа: адрес картинки вставляется в тег `<img>`, а он не умеет
+        передавать токен.
+
+        Угадать адрес нельзя: в нём случайный UUID (122 случайных бита).
+
+
+        Картинки и PDF открываются в браузере, остальное скачивается с исходным именем
+        файла.
+
+        `X-Content-Type-Options: nosniff` запрещает браузеру «угадывать» тип и запускать
+        файл как страницу.'
+      operationId: download_file_api_uploads__upload_id__get
+      parameters:
+      - name: upload_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Upload Id
+      responses:
+        '200':
+          description: Файл
+          content:
+            application/octet-stream: {}
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/search:
+    get:
+      tags:
+      - Поиск
+      summary: Поиск по колодам, карточкам и сообщениям
+      description: 'Ищет по смыслу слов, а не по точному совпадению: «производные»
+        найдёт «производная»,
+
+        «интеграл» — «интегралы». Слова ищутся по началу («произв» найдёт «производная»),
+        все слова
+
+        запроса должны встретиться.
+
+
+        Где ищется: свои колоды, публичные колоды каталога и колоды ваших групп (названия
+        и описания),
+
+        их карточки (вопрос и ответ), сообщения ваших групп и ваша личная переписка.
+
+
+        Фильтры: `kind` — тип (deck, card, message), `author` — часть имени автора,
+        `tag` — тег колоды,
+
+        `date_from` / `date_to` — даты (изменение колоды и карточки, отправка сообщения).
+
+        Порядок: `sort` = relevance (по умолчанию), newest, oldest, title.
+
+        В `snippet` найденные слова обрамлены символами U+0002 и U+0003 — клиент их
+        подсвечивает.'
+      operationId: search_api_search_get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 200
+          title: Q
+      - name: kind
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - deck
+            - card
+            - message
+            type: string
+          - type: 'null'
+          title: Kind
+      - name: author
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 60
+          - type: 'null'
+          title: Author
+      - name: tag
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 40
+          - type: 'null'
+          title: Tag
+      - name: date_from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Date From
+      - name: date_to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Date To
+      - name: sort
+        in: query
+        required: false
+        schema:
+          enum:
+          - relevance
+          - newest
+          - oldest
+          - title
+          type: string
+          default: relevance
+          title: Sort
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 20
+          title: Size
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchPage'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/groups/{group_id}/rooms:
+    get:
+      tags:
+      - Соревнования
+      summary: Комнаты группы
+      description: Открытые комнаты (можно зайти) и последние завершённые (с итогами).
+      operationId: group_rooms_api_groups__group_id__rooms_get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Group Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoomOut'
+                title: Response Group Rooms Api Groups  Group Id  Rooms Get
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+    post:
+      tags:
+      - Соревнования
+      summary: Открыть соревнование
+      description: 'Организатор сразу становится игроком, в чат группы приходит приглашение.
+
+        409 `not_enough_cards` — в колоде меньше 4 карточек с разными ответами.'
+      operationId: create_room_api_groups__group_id__rooms_post
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Group Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoomCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/groups/{group_id}/leaderboard:
+    get:
+      tags:
+      - Соревнования
+      summary: Рейтинг группы
+      description: Сумма очков участников во всех завершённых соревнованиях группы
+        и число побед.
+      operationId: leaderboard_api_groups__group_id__leaderboard_get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Group Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaderboardRow'
+                title: Response Leaderboard Api Groups  Group Id  Leaderboard Get
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/rooms/{room_id}:
+    get:
+      tags:
+      - Соревнования
+      summary: Комната
+      operationId: room_api_rooms__room_id__get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Room Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/rooms/{room_id}/join:
+    post:
+      tags:
+      - Соревнования
+      summary: Войти в комнату
+      description: 409 `room_full` — уже 5 игроков, `room_closed` — игра уже началась.
+      operationId: join_api_rooms__room_id__join_post
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Room Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/rooms/{room_id}/leave:
+    post:
+      tags:
+      - Соревнования
+      summary: Выйти из комнаты
+      description: До старта. Если выходит организатор, комната закрывается для всех.
+      operationId: leave_api_rooms__room_id__leave_post
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Room Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/rooms/{room_id}/start:
+    post:
+      tags:
+      - Соревнования
+      summary: Начать соревнование
+      description: 'Только организатор, нужно хотя бы 2 игрока. Дальше вопросы приходят
+        по WebSocket
+
+        (room_countdown, room_question, room_answered, room_round_result, room_finished),
+
+        ответ отправляется событием `room_answer` с полями `round` и `option`.'
+      operationId: start_api_rooms__room_id__start_post
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Room Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/admin/stats:
+    get:
+      tags:
+      - Администрирование
+      summary: Статистика системы
+      operationId: stats_api_admin_stats_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStats'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - OAuth2PasswordBearer: []
+  /api/admin/users:
+    get:
+      tags:
+      - Администрирование
+      summary: Пользователи
+      operationId: users_api_admin_users_get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Q
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/UserStatus'
+          - type: 'null'
+          title: Status
+      - name: role
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/UserRole'
+          - type: 'null'
+          title: Role
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Size
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_AdminUserOut_'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/admin/users/{user_id}:
+    patch:
+      tags:
+      - Администрирование
+      summary: Заблокировать, разблокировать, сменить роль
+      operationId: update_user_api_admin_users__user_id__patch
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 'Конфликт: например, email уже занят'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/admin/decks:
+    get:
+      tags:
+      - Администрирование
+      summary: Публичные и скрытые колоды
+      operationId: decks_api_admin_decks_get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Q
+      - name: hidden
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Hidden
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Size
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_DeckOut_'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/admin/decks/{deck_id}:
+    patch:
+      tags:
+      - Администрирование
+      summary: Скрыть или открыть колоду
+      operationId: moderate_deck_api_admin_decks__deck_id__patch
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: deck_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deck Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeckModerationIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckOut'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+    delete:
+      tags:
+      - Администрирование
+      summary: Удалить колоду
+      operationId: delete_deck_api_admin_decks__deck_id__delete
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: deck_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deck Id
+      - name: reason
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 500
+          default: ''
+          title: Reason
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/admin/cards/{card_id}:
+    delete:
+      tags:
+      - Администрирование
+      summary: Удалить карточку
+      operationId: delete_card_api_admin_cards__card_id__delete
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: card_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Card Id
+      - name: reason
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 500
+          default: ''
+          title: Reason
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/admin/actions:
+    get:
+      tags:
+      - Администрирование
+      summary: Журнал действий администраторов
+      operationId: actions_api_admin_actions_get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Size
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_ModerationActionOut_'
+        '401':
+          description: Не выполнен вход или токен недействителен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Недостаточно прав, аккаунт заблокирован или почта не подтверждена
+            (email_not_verified)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+  /api/health:
+    get:
+      tags:
+      - Служебное
+      summary: Проверка работоспособности
+      description: 200 — всё в порядке; 503 — приложение запущено, но база недоступна.
+      operationId: health_api_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthOut'
+        '503':
+          description: Приложение работает, но база данных недоступна
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthOut'
+  /api/logs:
+    post:
+      tags:
+      - Служебное
+      summary: Записи журнала из браузера
+      description: 'Тело — JSON `ClientLogBatch`. Его можно прислать и с `Content-Type:
+        text/plain`:
+
+        так отправляет `navigator.sendBeacon` при закрытии вкладки (иначе браузер
+        требует
+
+        лишний предварительный CORS-запрос, а при закрытии вкладки его уже никто не
+        дождётся).
+
+        Вход не обязателен: ошибки бывают и на странице входа. Записи пишутся в `logs/client.txt`.'
+      operationId: ingest_api_logs_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientLogBatch'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: Слишком частые запросы
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - OAuth2PasswordBearer: []
+  /api/language:
+    get:
+      tags:
+      - Служебное
+      summary: Язык этого запроса
+      description: 'Сервер выбирает язык так: cookie `lang` → заголовок `Accept-Language`
+        → русский.'
+      operationId: get_language_api_language_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LanguageOut'
+    put:
+      tags:
+      - Служебное
+      summary: Сохранить язык интерфейса
+      description: 'Ставит cookie `lang` на год. Если запрос от вошедшего пользователя
+        — язык сохраняется
+
+        и в профиле: на другом устройстве и в письмах будет тот же язык.'
+      operationId: set_language_api_language_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LanguageIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LanguageOut'
+        '422':
+          description: Ошибка в данных; в fields — сообщения по полям
+          content:
+            application/json:
+              schema: *id001
+      security:
+      - OAuth2PasswordBearer: []
+components:
+  schemas:
+    ActivityDay:
+      properties:
+        date:
+          type: string
+          format: date
+          title: Date
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - date
+      - count
+      title: ActivityDay
+    ActivityOut:
+      properties:
+        days:
+          items:
+            $ref: '#/components/schemas/ActivityDay'
+          type: array
+          title: Days
+        streak:
+          type: integer
+          title: Streak
+        best_streak:
+          type: integer
+          title: Best Streak
+        total:
+          type: integer
+          title: Total
+        active_days:
+          type: integer
+          title: Active Days
+      type: object
+      required:
+      - days
+      - streak
+      - best_streak
+      - total
+      - active_days
+      title: ActivityOut
+    AdminStats:
+      properties:
+        users_total:
+          type: integer
+          title: Users Total
+        users_active:
+          type: integer
+          title: Users Active
+        users_blocked:
+          type: integer
+          title: Users Blocked
+        users_new_7d:
+          type: integer
+          title: Users New 7D
+        decks_total:
+          type: integer
+          title: Decks Total
+        decks_public:
+          type: integer
+          title: Decks Public
+        decks_hidden:
+          type: integer
+          title: Decks Hidden
+        cards_total:
+          type: integer
+          title: Cards Total
+        groups_total:
+          type: integer
+          title: Groups Total
+        messages_total:
+          type: integer
+          title: Messages Total
+        messages_24h:
+          type: integer
+          title: Messages 24H
+        reviews_24h:
+          type: integer
+          title: Reviews 24H
+        online_users:
+          type: integer
+          title: Online Users
+        ws_connections:
+          type: integer
+          title: Ws Connections
+      type: object
+      required:
+      - users_total
+      - users_active
+      - users_blocked
+      - users_new_7d
+      - decks_total
+      - decks_public
+      - decks_hidden
+      - cards_total
+      - groups_total
+      - messages_total
+      - messages_24h
+      - reviews_24h
+      - online_users
+      - ws_connections
+      title: AdminStats
+    AdminUserOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        email:
+          type: string
+          title: Email
+        display_name:
+          type: string
+          title: Display Name
+        avatar_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avatar Url
+        role:
+          $ref: '#/components/schemas/UserRole'
+        status:
+          $ref: '#/components/schemas/UserStatus'
+        daily_new_limit:
+          type: integer
+          title: Daily New Limit
+        daily_review_limit:
+          type: integer
+          title: Daily Review Limit
+        timezone:
+          type: string
+          title: Timezone
+        answer_buttons:
+          type: integer
+          title: Answer Buttons
+        email_verified:
+          type: boolean
+          title: Email Verified
+        language:
+          type: string
+          title: Language
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        last_login_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Login At
+      type: object
+      required:
+      - id
+      - email
+      - display_name
+      - avatar_url
+      - role
+      - status
+      - daily_new_limit
+      - daily_review_limit
+      - timezone
+      - answer_buttons
+      - email_verified
+      - language
+      - created_at
+      - last_login_at
+      title: AdminUserOut
+    AdminUserUpdate:
+      properties:
+        status:
+          anyOf:
+          - $ref: '#/components/schemas/UserStatus'
+          - type: 'null'
+        role:
+          anyOf:
+          - $ref: '#/components/schemas/UserRole'
+          - type: 'null'
+        reason:
+          type: string
+          maxLength: 500
+          title: Reason
+          default: ''
+      type: object
+      title: AdminUserUpdate
+    AnswerPreviews:
+      properties:
+        again:
+          type: string
+          title: Again
+        hard:
+          type: string
+          title: Hard
+        good:
+          type: string
+          title: Good
+        easy:
+          type: string
+          title: Easy
+      type: object
+      required:
+      - again
+      - hard
+      - good
+      - easy
+      title: AnswerPreviews
+      description: 'Через сколько карточка вернётся после каждой кнопки — готовые
+        подписи: «1 мин», «10 мин», «4 д».'
+    AttachmentIn:
+      properties:
+        type:
+          type: string
+          enum:
+          - card
+          - file
+          title: Type
+          default: card
+        card_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Card Id
+        upload_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Upload Id
+      type: object
+      title: AttachmentIn
+      description: 'Вложение: карточка из колоды (card_id) или файл, загруженный через
+        POST /api/uploads (upload_id).'
+    AuthOut:
+      properties:
+        user:
+          $ref: '#/components/schemas/UserOut'
+        tokens:
+          $ref: '#/components/schemas/TokensOut'
+      type: object
+      required:
+      - user
+      - tokens
+      title: AuthOut
+    Body_token_api_auth_token_post:
+      properties:
+        grant_type:
+          anyOf:
+          - type: string
+            pattern: ^password$
+          - type: 'null'
+          title: Grant Type
+        username:
+          type: string
+          title: Username
+        password:
+          type: string
+          format: password
+          title: Password
+        scope:
+          type: string
+          title: Scope
+          default: ''
+        client_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Client Id
+        client_secret:
+          anyOf:
+          - type: string
+          - type: 'null'
+          format: password
+          title: Client Secret
+      type: object
+      required:
+      - username
+      - password
+      title: Body_token_api_auth_token_post
+    Body_upload_avatar_api_users_me_avatar_put:
+      properties:
+        file:
+          type: string
+          contentMediaType: application/octet-stream
+          title: File
+          description: PNG, JPEG или WebP до 2 МБ
+      type: object
+      required:
+      - file
+      title: Body_upload_avatar_api_users_me_avatar_put
+    Body_upload_file_api_uploads_post:
+      properties:
+        file:
+          type: string
+          contentMediaType: application/octet-stream
+          title: File
+          description: Картинка, PDF, текст, документ Office или ZIP, до 10 МБ
+      type: object
+      required:
+      - file
+      title: Body_upload_file_api_uploads_post
+    CardIn:
+      properties:
+        front:
+          type: string
+          maxLength: 5000
+          minLength: 1
+          title: Front
+        back:
+          type: string
+          maxLength: 5000
+          minLength: 1
+          title: Back
+      type: object
+      required:
+      - front
+      - back
+      title: CardIn
+    CardOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        deck_id:
+          type: string
+          format: uuid
+          title: Deck Id
+        front:
+          type: string
+          title: Front
+        back:
+          type: string
+          title: Back
+        position:
+          type: integer
+          title: Position
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - deck_id
+      - front
+      - back
+      - position
+      - created_at
+      - updated_at
+      title: CardOut
+    CardUpdate:
+      properties:
+        front:
+          anyOf:
+          - type: string
+            maxLength: 5000
+            minLength: 1
+          - type: 'null'
+          title: Front
+        back:
+          anyOf:
+          - type: string
+            maxLength: 5000
+            minLength: 1
+          - type: 'null'
+          title: Back
+      type: object
+      title: CardUpdate
+    CardsOrder:
+      properties:
+        card_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          maxItems: 5000
+          title: Card Ids
+      type: object
+      required:
+      - card_ids
+      title: CardsOrder
+    CodeSentOut:
+      properties:
+        email:
+          type: string
+          title: Email
+          description: Куда отправлено письмо
+        expires_in_minutes:
+          type: integer
+          title: Expires In Minutes
+        resend_after_seconds:
+          type: integer
+          title: Resend After Seconds
+          description: Через сколько секунд можно попросить новый код
+      type: object
+      required:
+      - email
+      - expires_in_minutes
+      - resend_after_seconds
+      title: CodeSentOut
+      description: Письмо с кодом отправлено.
+    DeckCreate:
+      properties:
+        title:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Title
+        description:
+          type: string
+          maxLength: 2000
+          title: Description
+          default: ''
+        visibility:
+          $ref: '#/components/schemas/DeckVisibility'
+          default: private
+        tags:
+          items:
+            type: string
+          type: array
+          title: Tags
+      type: object
+      required:
+      - title
+      title: DeckCreate
+    DeckDetail:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+        description:
+          type: string
+          title: Description
+        visibility:
+          $ref: '#/components/schemas/DeckVisibility'
+        is_hidden:
+          type: boolean
+          title: Is Hidden
+        tags:
+          items:
+            type: string
+          type: array
+          title: Tags
+        owner:
+          $ref: '#/components/schemas/UserBrief'
+        card_count:
+          type: integer
+          title: Card Count
+        source_deck_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Source Deck Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        is_owner:
+          type: boolean
+          title: Is Owner
+        can_edit:
+          type: boolean
+          title: Can Edit
+      type: object
+      required:
+      - id
+      - title
+      - description
+      - visibility
+      - is_hidden
+      - tags
+      - owner
+      - card_count
+      - source_deck_id
+      - created_at
+      - updated_at
+      - is_owner
+      - can_edit
+      title: DeckDetail
+    DeckDue:
+      properties:
+        deck:
+          $ref: '#/components/schemas/DeckOut'
+        due_count:
+          type: integer
+          title: Due Count
+        learn_count:
+          type: integer
+          title: Learn Count
+          default: 0
+        new_count:
+          type: integer
+          title: New Count
+      type: object
+      required:
+      - deck
+      - due_count
+      - new_count
+      title: DeckDue
+    DeckModerationIn:
+      properties:
+        is_hidden:
+          type: boolean
+          title: Is Hidden
+        reason:
+          type: string
+          maxLength: 500
+          title: Reason
+          default: ''
+      type: object
+      required:
+      - is_hidden
+      title: DeckModerationIn
+    DeckOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+        description:
+          type: string
+          title: Description
+        visibility:
+          $ref: '#/components/schemas/DeckVisibility'
+        is_hidden:
+          type: boolean
+          title: Is Hidden
+        tags:
+          items:
+            type: string
+          type: array
+          title: Tags
+        owner:
+          $ref: '#/components/schemas/UserBrief'
+        card_count:
+          type: integer
+          title: Card Count
+        source_deck_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Source Deck Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - title
+      - description
+      - visibility
+      - is_hidden
+      - tags
+      - owner
+      - card_count
+      - source_deck_id
+      - created_at
+      - updated_at
+      title: DeckOut
+    DeckStats:
+      properties:
+        total:
+          type: integer
+          title: Total
+        new:
+          type: integer
+          title: New
+        learning:
+          type: integer
+          title: Learning
+        mastered:
+          type: integer
+          title: Mastered
+        reviews_total:
+          type: integer
+          title: Reviews Total
+        accuracy:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Accuracy
+        due_today:
+          type: integer
+          title: Due Today
+        learn_today:
+          type: integer
+          title: Learn Today
+          default: 0
+        forecast:
+          items:
+            $ref: '#/components/schemas/ForecastDay'
+          type: array
+          title: Forecast
+      type: object
+      required:
+      - total
+      - new
+      - learning
+      - mastered
+      - reviews_total
+      - accuracy
+      - due_today
+      - forecast
+      title: DeckStats
+    DeckSummary:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+        description:
+          type: string
+          title: Description
+        visibility:
+          $ref: '#/components/schemas/DeckVisibility'
+        is_hidden:
+          type: boolean
+          title: Is Hidden
+        tags:
+          items:
+            type: string
+          type: array
+          title: Tags
+        owner:
+          $ref: '#/components/schemas/UserBrief'
+        card_count:
+          type: integer
+          title: Card Count
+        source_deck_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Source Deck Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        due_count:
+          type: integer
+          title: Due Count
+          default: 0
+        learn_count:
+          type: integer
+          title: Learn Count
+          default: 0
+        new_count:
+          type: integer
+          title: New Count
+          default: 0
+      type: object
+      required:
+      - id
+      - title
+      - description
+      - visibility
+      - is_hidden
+      - tags
+      - owner
+      - card_count
+      - source_deck_id
+      - created_at
+      - updated_at
+      title: DeckSummary
+      description: 'Колода в списке «Мои колоды»: плюс сколько карточек ждёт сегодня.'
+    DeckUpdate:
+      properties:
+        title:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 1
+          - type: 'null'
+          title: Title
+        description:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Description
+        visibility:
+          anyOf:
+          - $ref: '#/components/schemas/DeckVisibility'
+          - type: 'null'
+        tags:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Tags
+      type: object
+      title: DeckUpdate
+    DeckVisibility:
+      type: string
+      enum:
+      - private
+      - public
+      title: DeckVisibility
+    DialogOut:
+      properties:
+        peer:
+          $ref: '#/components/schemas/DialogPeer'
+        last_message:
+          anyOf:
+          - $ref: '#/components/schemas/MessageOut'
+          - type: 'null'
+        unread_count:
+          type: integer
+          title: Unread Count
+      type: object
+      required:
+      - peer
+      - last_message
+      - unread_count
+      title: DialogOut
+      description: Строка списка переписок.
+    DialogPeer:
+      properties:
+        user:
+          $ref: '#/components/schemas/UserBrief'
+        online:
+          type: boolean
+          title: Online
+        is_support:
+          type: boolean
+          title: Is Support
+          description: Это служба поддержки (администратор)
+        can_write:
+          type: boolean
+          title: Can Write
+          description: Можно ли ему написать (общая группа, уже есть переписка или
+            поддержка)
+      type: object
+      required:
+      - user
+      - online
+      - is_support
+      - can_write
+      title: DialogPeer
+      description: Собеседник в личной переписке.
+    EmailChangeIn:
+      properties:
+        new_email:
+          type: string
+          format: email
+          title: New Email
+        password:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Password
+          description: 'Текущий пароль: почту меняет только владелец'
+      type: object
+      required:
+      - new_email
+      - password
+      title: EmailChangeIn
+    ErrorDetail:
+      properties:
+        code:
+          type: string
+          title: Code
+        message:
+          type: string
+          title: Message
+        fields:
+          additionalProperties:
+            type: string
+          type: object
+          title: Fields
+          default: {}
+      type: object
+      required:
+      - code
+      - message
+      title: ErrorDetail
+    ErrorResponse:
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorDetail'
+      type: object
+      required:
+      - error
+      title: ErrorResponse
+      description: Формат любой ошибки API.
+    ForecastDay:
+      properties:
+        date:
+          type: string
+          format: date
+          title: Date
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - date
+      - count
+      title: ForecastDay
+    GroupCreate:
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 2
+          title: Name
+        description:
+          type: string
+          maxLength: 1000
+          title: Description
+          default: ''
+        subject:
+          type: string
+          maxLength: 60
+          title: Subject
+          default: ''
+      type: object
+      required:
+      - name
+      title: GroupCreate
+    GroupDeckOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+        description:
+          type: string
+          title: Description
+        visibility:
+          $ref: '#/components/schemas/DeckVisibility'
+        is_hidden:
+          type: boolean
+          title: Is Hidden
+        tags:
+          items:
+            type: string
+          type: array
+          title: Tags
+        owner:
+          $ref: '#/components/schemas/UserBrief'
+        card_count:
+          type: integer
+          title: Card Count
+        source_deck_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Source Deck Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        added_by:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Added By
+        added_at:
+          type: string
+          format: date-time
+          title: Added At
+      type: object
+      required:
+      - id
+      - title
+      - description
+      - visibility
+      - is_hidden
+      - tags
+      - owner
+      - card_count
+      - source_deck_id
+      - created_at
+      - updated_at
+      - added_by
+      - added_at
+      title: GroupDeckOut
+    GroupDetail:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        subject:
+          type: string
+          title: Subject
+        description:
+          type: string
+          title: Description
+        owner:
+          $ref: '#/components/schemas/UserBrief'
+        invite_code:
+          type: string
+          title: Invite Code
+        my_role:
+          anyOf:
+          - $ref: '#/components/schemas/GroupRole'
+          - type: 'null'
+        members:
+          items:
+            $ref: '#/components/schemas/GroupMemberOut'
+          type: array
+          title: Members
+        decks:
+          items:
+            $ref: '#/components/schemas/GroupDeckOut'
+          type: array
+          title: Decks
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - name
+      - subject
+      - description
+      - owner
+      - invite_code
+      - my_role
+      - members
+      - decks
+      - created_at
+      title: GroupDetail
+    GroupMemberOut:
+      properties:
+        user:
+          $ref: '#/components/schemas/UserBrief'
+        role:
+          $ref: '#/components/schemas/GroupRole'
+        joined_at:
+          type: string
+          format: date-time
+          title: Joined At
+        online:
+          type: boolean
+          title: Online
+          default: false
+      type: object
+      required:
+      - user
+      - role
+      - joined_at
+      title: GroupMemberOut
+    GroupPreview:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        subject:
+          type: string
+          title: Subject
+        description:
+          type: string
+          title: Description
+        owner:
+          $ref: '#/components/schemas/UserBrief'
+        member_count:
+          type: integer
+          title: Member Count
+        is_member:
+          type: boolean
+          title: Is Member
+      type: object
+      required:
+      - id
+      - name
+      - subject
+      - description
+      - owner
+      - member_count
+      - is_member
+      title: GroupPreview
+    GroupRole:
+      type: string
+      enum:
+      - owner
+      - member
+      title: GroupRole
+    GroupSummary:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        subject:
+          type: string
+          title: Subject
+        description:
+          type: string
+          title: Description
+        my_role:
+          $ref: '#/components/schemas/GroupRole'
+        member_count:
+          type: integer
+          title: Member Count
+        online_count:
+          type: integer
+          title: Online Count
+        unread_count:
+          type: integer
+          title: Unread Count
+        last_message:
+          anyOf:
+          - $ref: '#/components/schemas/MessageOut'
+          - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - name
+      - subject
+      - description
+      - my_role
+      - member_count
+      - online_count
+      - unread_count
+      - last_message
+      - created_at
+      title: GroupSummary
+    GroupUpdate:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 80
+            minLength: 2
+          - type: 'null'
+          title: Name
+        description:
+          anyOf:
+          - type: string
+            maxLength: 1000
+          - type: 'null'
+          title: Description
+        subject:
+          anyOf:
+          - type: string
+            maxLength: 60
+          - type: 'null'
+          title: Subject
+      type: object
+      title: GroupUpdate
+    HealthOut:
+      properties:
+        status:
+          type: string
+          title: Status
+        database:
+          type: string
+          title: Database
+        version:
+          type: string
+          title: Version
+        time:
+          type: string
+          format: date-time
+          title: Time
+      type: object
+      required:
+      - status
+      - database
+      - version
+      - time
+      title: HealthOut
+    ImportIn:
+      properties:
+        text:
+          type: string
+          maxLength: 500000
+          minLength: 1
+          title: Text
+        separator:
+          type: string
+          enum:
+          - auto
+          - tab
+          - semicolon
+          - dash
+          - pipe
+          title: Separator
+          default: auto
+        dry_run:
+          type: boolean
+          title: Dry Run
+          default: true
+      type: object
+      required:
+      - text
+      title: ImportIn
+    ImportItemOut:
+      properties:
+        line:
+          type: integer
+          title: Line
+        front:
+          type: string
+          title: Front
+        back:
+          type: string
+          title: Back
+      type: object
+      required:
+      - line
+      - front
+      - back
+      title: ImportItemOut
+    ImportProblemOut:
+      properties:
+        line:
+          type: integer
+          title: Line
+        text:
+          type: string
+          title: Text
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - line
+      - text
+      - message
+      title: ImportProblemOut
+    ImportResultOut:
+      properties:
+        separator:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Separator
+        separator_label:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Separator Label
+        items:
+          items:
+            $ref: '#/components/schemas/ImportItemOut'
+          type: array
+          title: Items
+        errors:
+          items:
+            $ref: '#/components/schemas/ImportProblemOut'
+          type: array
+          title: Errors
+        created:
+          type: integer
+          title: Created
+      type: object
+      required:
+      - separator
+      - separator_label
+      - items
+      - errors
+      - created
+      title: ImportResultOut
+    InviteCodeOut:
+      properties:
+        invite_code:
+          type: string
+          title: Invite Code
+      type: object
+      required:
+      - invite_code
+      title: InviteCodeOut
+    JoinIn:
+      properties:
+        code:
+          type: string
+          maxLength: 20
+          minLength: 4
+          title: Code
+      type: object
+      required:
+      - code
+      title: JoinIn
+    LanguageIn:
+      properties:
+        language:
+          type: string
+          enum:
+          - ru
+          - be
+          - en
+          title: Language
+      type: object
+      required:
+      - language
+      title: LanguageIn
+    LanguageOut:
+      properties:
+        language:
+          type: string
+          title: Language
+        source:
+          type: string
+          title: Source
+        supported:
+          items:
+            type: string
+          type: array
+          title: Supported
+      type: object
+      required:
+      - language
+      - source
+      - supported
+      title: LanguageOut
+    LeaderboardRow:
+      properties:
+        user:
+          $ref: '#/components/schemas/UserBrief'
+        score:
+          type: integer
+          title: Score
+          description: Сумма очков во всех завершённых соревнованиях группы
+        wins:
+          type: integer
+          title: Wins
+          description: Сколько раз занял первое место
+        games:
+          type: integer
+          title: Games
+      type: object
+      required:
+      - user
+      - score
+      - wins
+      - games
+      title: LeaderboardRow
+    LoginIn:
+      properties:
+        email:
+          type: string
+          format: email
+          title: Email
+        password:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Password
+      type: object
+      required:
+      - email
+      - password
+      title: LoginIn
+    MessageIn:
+      properties:
+        body:
+          type: string
+          maxLength: 2000
+          title: Body
+          default: ''
+        attachment:
+          anyOf:
+          - $ref: '#/components/schemas/AttachmentIn'
+          - type: 'null'
+        client_id:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          title: Client Id
+      type: object
+      title: MessageIn
+    MessageKind:
+      type: string
+      enum:
+      - text
+      - system
+      title: MessageKind
+    MessageOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        group_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Group Id
+        recipient_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Recipient Id
+        sender:
+          anyOf:
+          - $ref: '#/components/schemas/UserBrief'
+          - type: 'null'
+        kind:
+          $ref: '#/components/schemas/MessageKind'
+        body:
+          type: string
+          title: Body
+        attachment:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Attachment
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        deleted:
+          type: boolean
+          title: Deleted
+        read_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Read At
+        client_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Client Id
+      type: object
+      required:
+      - id
+      - group_id
+      - sender
+      - kind
+      - body
+      - attachment
+      - created_at
+      - deleted
+      title: MessageOut
+    MessagePage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/MessageOut'
+          type: array
+          title: Items
+        has_more:
+          type: boolean
+          title: Has More
+      type: object
+      required:
+      - items
+      - has_more
+      title: MessagePage
+    ModerationActionOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        action:
+          type: string
+          title: Action
+        admin:
+          anyOf:
+          - $ref: '#/components/schemas/UserBrief'
+          - type: 'null'
+        target_label:
+          type: string
+          title: Target Label
+        reason:
+          type: string
+          title: Reason
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - action
+      - admin
+      - target_label
+      - reason
+      - created_at
+      title: ModerationActionOut
+    OAuthTokenOut:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          title: Token Type
+          default: bearer
+      type: object
+      required:
+      - access_token
+      title: OAuthTokenOut
+      description: Ответ формы входа Swagger (кнопка Authorize).
+    Page_AdminUserOut_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/AdminUserOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        page:
+          type: integer
+          title: Page
+        size:
+          type: integer
+          title: Size
+      type: object
+      required:
+      - items
+      - total
+      - page
+      - size
+      title: Page[AdminUserOut]
+    Page_DeckOut_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/DeckOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        page:
+          type: integer
+          title: Page
+        size:
+          type: integer
+          title: Size
+      type: object
+      required:
+      - items
+      - total
+      - page
+      - size
+      title: Page[DeckOut]
+    Page_ModerationActionOut_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ModerationActionOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        page:
+          type: integer
+          title: Page
+        size:
+          type: integer
+          title: Size
+      type: object
+      required:
+      - items
+      - total
+      - page
+      - size
+      title: Page[ModerationActionOut]
+    PasswordChange:
+      properties:
+        current_password:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Current Password
+        new_password:
+          type: string
+          maxLength: 128
+          minLength: 8
+          title: New Password
+      type: object
+      required:
+      - current_password
+      - new_password
+      title: PasswordChange
+    ProfileUpdate:
+      properties:
+        display_name:
+          anyOf:
+          - type: string
+            maxLength: 60
+            minLength: 2
+          - type: 'null'
+          title: Display Name
+        daily_new_limit:
+          anyOf:
+          - type: integer
+            maximum: 500.0
+            minimum: 0.0
+          - type: 'null'
+          title: Daily New Limit
+        daily_review_limit:
+          anyOf:
+          - type: integer
+            maximum: 5000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Daily Review Limit
+        timezone:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          title: Timezone
+        answer_buttons:
+          anyOf:
+          - type: integer
+            enum:
+            - 2
+            - 4
+          - type: 'null'
+          title: Answer Buttons
+      type: object
+      title: ProfileUpdate
+    QuizAnswerIn:
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          title: Item Id
+        chosen_index:
+          type: integer
+          maximum: 3.0
+          minimum: 0.0
+          title: Chosen Index
+      type: object
+      required:
+      - item_id
+      - chosen_index
+      title: QuizAnswerIn
+    QuizCreate:
+      properties:
+        deck_id:
+          type: string
+          format: uuid
+          title: Deck Id
+        size:
+          type: integer
+          maximum: 30.0
+          minimum: 4.0
+          title: Size
+          default: 10
+      type: object
+      required:
+      - deck_id
+      title: QuizCreate
+    QuizDeckRef:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+      type: object
+      required:
+      - id
+      - title
+      title: QuizDeckRef
+    QuizHistoryItem:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        deck:
+          $ref: '#/components/schemas/QuizDeckRef'
+        score:
+          type: integer
+          title: Score
+        total:
+          type: integer
+          title: Total
+        finished_at:
+          type: string
+          format: date-time
+          title: Finished At
+      type: object
+      required:
+      - id
+      - deck
+      - score
+      - total
+      - finished_at
+      title: QuizHistoryItem
+    QuizItemOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        position:
+          type: integer
+          title: Position
+        prompt:
+          type: string
+          title: Prompt
+        options:
+          items:
+            type: string
+          type: array
+          title: Options
+        chosen_index:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Chosen Index
+        correct_index:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Correct Index
+        is_correct:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Correct
+      type: object
+      required:
+      - id
+      - position
+      - prompt
+      - options
+      - chosen_index
+      - correct_index
+      - is_correct
+      title: QuizItemOut
+    QuizOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        deck:
+          $ref: '#/components/schemas/QuizDeckRef'
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        finished_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Finished At
+        score:
+          type: integer
+          title: Score
+        total:
+          type: integer
+          title: Total
+        items:
+          items:
+            $ref: '#/components/schemas/QuizItemOut'
+          type: array
+          title: Items
+      type: object
+      required:
+      - id
+      - deck
+      - created_at
+      - finished_at
+      - score
+      - total
+      - items
+      title: QuizOut
+    QuizSubmitIn:
+      properties:
+        answers:
+          items:
+            $ref: '#/components/schemas/QuizAnswerIn'
+          type: array
+          maxItems: 30
+          title: Answers
+      type: object
+      required:
+      - answers
+      title: QuizSubmitIn
+    RefreshIn:
+      properties:
+        refresh_token:
+          type: string
+          maxLength: 2000
+          minLength: 10
+          title: Refresh Token
+      type: object
+      required:
+      - refresh_token
+      title: RefreshIn
+    RegisterIn:
+      properties:
+        email:
+          type: string
+          format: email
+          title: Email
+        password:
+          type: string
+          maxLength: 128
+          minLength: 8
+          title: Password
+        display_name:
+          type: string
+          maxLength: 60
+          minLength: 2
+          title: Display Name
+        timezone:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          title: Timezone
+      type: object
+      required:
+      - email
+      - password
+      - display_name
+      title: RegisterIn
+    ReviewIn:
+      properties:
+        card_id:
+          type: string
+          format: uuid
+          title: Card Id
+        quality:
+          type: integer
+          maximum: 5.0
+          minimum: 0.0
+          title: Quality
+        elapsed_ms:
+          anyOf:
+          - type: integer
+            maximum: 3600000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Elapsed Ms
+      type: object
+      required:
+      - card_id
+      - quality
+      title: ReviewIn
+    ReviewOut:
+      properties:
+        review_id:
+          type: integer
+          title: Review Id
+        card_id:
+          type: string
+          format: uuid
+          title: Card Id
+        quality:
+          type: integer
+          title: Quality
+        state:
+          type: string
+          enum:
+          - new
+          - learning
+          - review
+          - relearning
+          title: State
+        interval_days:
+          type: integer
+          title: Interval Days
+        ease:
+          type: number
+          title: Ease
+        lapses:
+          type: integer
+          title: Lapses
+        is_leech:
+          type: boolean
+          title: Is Leech
+        due_at:
+          type: string
+          format: date-time
+          title: Due At
+        due_in_seconds:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Due In Seconds
+        again:
+          anyOf:
+          - $ref: '#/components/schemas/StudyCardOut'
+          - type: 'null'
+      type: object
+      required:
+      - review_id
+      - card_id
+      - quality
+      - state
+      - interval_days
+      - ease
+      - lapses
+      - is_leech
+      - due_at
+      - due_in_seconds
+      title: ReviewOut
+    RoomCreate:
+      properties:
+        deck_id:
+          type: string
+          format: uuid
+          title: Deck Id
+        question_count:
+          type: integer
+          maximum: 20.0
+          minimum: 3.0
+          title: Question Count
+          default: 10
+        seconds_per_question:
+          type: integer
+          maximum: 60.0
+          minimum: 5.0
+          title: Seconds Per Question
+          default: 15
+      type: object
+      required:
+      - deck_id
+      title: RoomCreate
+    RoomOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        group_id:
+          type: string
+          format: uuid
+          title: Group Id
+        deck_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Deck Id
+        deck_title:
+          type: string
+          title: Deck Title
+        host:
+          anyOf:
+          - $ref: '#/components/schemas/UserBrief'
+          - type: 'null'
+        status:
+          $ref: '#/components/schemas/RoomStatus'
+        question_count:
+          type: integer
+          title: Question Count
+        seconds_per_question:
+          type: integer
+          title: Seconds Per Question
+        players:
+          items:
+            $ref: '#/components/schemas/RoomPlayerOut'
+          type: array
+          title: Players
+        max_players:
+          type: integer
+          title: Max Players
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        started_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Started At
+        finished_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Finished At
+      type: object
+      required:
+      - id
+      - group_id
+      - deck_id
+      - deck_title
+      - host
+      - status
+      - question_count
+      - seconds_per_question
+      - players
+      - max_players
+      - created_at
+      - started_at
+      - finished_at
+      title: RoomOut
+    RoomPlayerOut:
+      properties:
+        user:
+          $ref: '#/components/schemas/UserBrief'
+        score:
+          type: integer
+          title: Score
+        correct_count:
+          type: integer
+          title: Correct Count
+        place:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Place
+      type: object
+      required:
+      - user
+      - score
+      - correct_count
+      - place
+      title: RoomPlayerOut
+    RoomStatus:
+      type: string
+      enum:
+      - waiting
+      - running
+      - finished
+      - cancelled
+      title: RoomStatus
+    SearchHit:
+      properties:
+        kind:
+          type: string
+          enum:
+          - deck
+          - card
+          - message
+          title: Kind
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+          description: Колода — её название; карточка — название колоды; сообщение
+            — группа или собеседник
+        snippet:
+          type: string
+          title: Snippet
+          description: Фрагмент текста; найденные слова между символами \u0002 и \u0003
+        author:
+          anyOf:
+          - $ref: '#/components/schemas/UserBrief'
+          - type: 'null'
+        happened_at:
+          type: string
+          format: date-time
+          title: Happened At
+          description: Когда колоду или карточку меняли, когда сообщение отправили
+        rank:
+          type: number
+          title: Rank
+          description: Насколько хорошо подходит (больше — лучше)
+        deck_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Deck Id
+        group_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Group Id
+        peer_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Peer Id
+          description: Собеседник, если это личное сообщение
+      type: object
+      required:
+      - kind
+      - id
+      - title
+      - snippet
+      - author
+      - happened_at
+      - rank
+      title: SearchHit
+      description: Одна найденная колода, карточка или сообщение.
+    SearchPage:
+      properties:
+        query:
+          type: string
+          title: Query
+        items:
+          items:
+            $ref: '#/components/schemas/SearchHit'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+          description: Сколько найдено с учётом фильтра по типу
+        counts:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Counts
+          description: 'Сколько найдено каждого типа: deck, card, message'
+        page:
+          type: integer
+          title: Page
+        size:
+          type: integer
+          title: Size
+      type: object
+      required:
+      - query
+      - items
+      - total
+      - counts
+      - page
+      - size
+      title: SearchPage
+    ShareDeckIn:
+      properties:
+        deck_id:
+          type: string
+          format: uuid
+          title: Deck Id
+      type: object
+      required:
+      - deck_id
+      title: ShareDeckIn
+    StudyCardOut:
+      properties:
+        card:
+          $ref: '#/components/schemas/CardOut'
+        state:
+          type: string
+          enum:
+          - new
+          - learning
+          - review
+          - relearning
+          title: State
+        step:
+          type: integer
+          title: Step
+        interval_days:
+          type: integer
+          title: Interval Days
+        ease:
+          type: number
+          title: Ease
+        lapses:
+          type: integer
+          title: Lapses
+        is_leech:
+          type: boolean
+          title: Is Leech
+        due_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Due At
+        previews:
+          $ref: '#/components/schemas/AnswerPreviews'
+      type: object
+      required:
+      - card
+      - state
+      - step
+      - interval_days
+      - ease
+      - lapses
+      - is_leech
+      - due_at
+      - previews
+      title: StudyCardOut
+    StudyQueueOut:
+      properties:
+        deck:
+          $ref: '#/components/schemas/DeckOut'
+        cards:
+          items:
+            $ref: '#/components/schemas/StudyCardOut'
+          type: array
+          title: Cards
+        learning_count:
+          type: integer
+          title: Learning Count
+        due_count:
+          type: integer
+          title: Due Count
+        new_count:
+          type: integer
+          title: New Count
+        new_left_today:
+          type: integer
+          title: New Left Today
+        reviews_left_today:
+          type: integer
+          title: Reviews Left Today
+      type: object
+      required:
+      - deck
+      - cards
+      - learning_count
+      - due_count
+      - new_count
+      - new_left_today
+      - reviews_left_today
+      title: StudyQueueOut
+    StudySummaryOut:
+      properties:
+        due_today:
+          type: integer
+          title: Due Today
+        new_today:
+          type: integer
+          title: New Today
+        reviewed_today:
+          type: integer
+          title: Reviewed Today
+        streak:
+          type: integer
+          title: Streak
+        accuracy_30d:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Accuracy 30D
+        decks:
+          items:
+            $ref: '#/components/schemas/DeckDue'
+          type: array
+          title: Decks
+      type: object
+      required:
+      - due_today
+      - new_today
+      - reviewed_today
+      - streak
+      - accuracy_30d
+      - decks
+      title: StudySummaryOut
+    TagOut:
+      properties:
+        name:
+          type: string
+          title: Name
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - name
+      - count
+      title: TagOut
+    TokensOut:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        refresh_token:
+          type: string
+          title: Refresh Token
+        token_type:
+          type: string
+          title: Token Type
+          default: bearer
+        expires_in:
+          type: integer
+          title: Expires In
+      type: object
+      required:
+      - access_token
+      - refresh_token
+      - expires_in
+      title: TokensOut
+    UploadKind:
+      type: string
+      enum:
+      - image
+      - file
+      - avatar
+      title: UploadKind
+    UploadOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        kind:
+          $ref: '#/components/schemas/UploadKind'
+        mime:
+          type: string
+          title: Mime
+        size:
+          type: integer
+          title: Size
+        name:
+          type: string
+          title: Name
+        url:
+          type: string
+          title: Url
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - kind
+      - mime
+      - size
+      - name
+      - url
+      - created_at
+      title: UploadOut
+    UserBrief:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        display_name:
+          type: string
+          title: Display Name
+        avatar_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avatar Url
+      type: object
+      required:
+      - id
+      - display_name
+      title: UserBrief
+    UserOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        email:
+          type: string
+          title: Email
+        display_name:
+          type: string
+          title: Display Name
+        avatar_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avatar Url
+        role:
+          $ref: '#/components/schemas/UserRole'
+        status:
+          $ref: '#/components/schemas/UserStatus'
+        daily_new_limit:
+          type: integer
+          title: Daily New Limit
+        daily_review_limit:
+          type: integer
+          title: Daily Review Limit
+        timezone:
+          type: string
+          title: Timezone
+        answer_buttons:
+          type: integer
+          title: Answer Buttons
+        email_verified:
+          type: boolean
+          title: Email Verified
+        language:
+          type: string
+          title: Language
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - email
+      - display_name
+      - avatar_url
+      - role
+      - status
+      - daily_new_limit
+      - daily_review_limit
+      - timezone
+      - answer_buttons
+      - email_verified
+      - language
+      - created_at
+      title: UserOut
+    UserRole:
+      type: string
+      enum:
+      - user
+      - admin
+      title: UserRole
+    UserStatus:
+      type: string
+      enum:
+      - active
+      - blocked
+      title: UserStatus
+    VerifyCodeIn:
+      properties:
+        code:
+          type: string
+          maxLength: 12
+          minLength: 6
+          title: Code
+          description: Шестизначный код из письма
+      type: object
+      required:
+      - code
+      title: VerifyCodeIn
+    VerifyLinkIn:
+      properties:
+        token:
+          type: string
+          maxLength: 200
+          minLength: 20
+          title: Token
+          description: Токен из ссылки /verify-email?token=…
+      type: object
+      required:
+      - token
+      title: VerifyLinkIn
+    VerifyLinkOut:
+      properties:
+        purpose:
+          type: string
+          enum:
+          - verify
+          - change
+          title: Purpose
+        email:
+          type: string
+          title: Email
+      type: object
+      required:
+      - purpose
+      - email
+      title: VerifyLinkOut
+    ClientLogEntry:
+      description: Одна запись журнала браузера.
+      properties:
+        level:
+          enum:
+          - debug
+          - info
+          - warn
+          - error
+          title: Level
+          type: string
+        message:
+          maxLength: 2000
+          title: Message
+          type: string
+        ts:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          default: null
+          description: Когда произошло (время браузера)
+          title: Ts
+        url:
+          default: ''
+          description: Страница, на которой это случилось
+          maxLength: 500
+          title: Url
+          type: string
+        context:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          default: null
+          description: 'Подробности: стек ошибки, номер запроса и т.п.'
+          title: Context
+      required:
+      - level
+      - message
+      title: ClientLogEntry
+      type: object
+    ClientLogBatch:
+      description: Пачка записей. Клиент копит записи и отправляет их вместе, чтобы
+        не делать запрос на каждую.
+      properties:
+        session:
+          default: ''
+          description: 'Случайный номер вкладки: записи одной вкладки легко найти
+            вместе'
+          maxLength: 64
+          title: Session
+          type: string
+        entries:
+          items:
+            $ref: '#/components/schemas/ClientLogEntry'
+          maxItems: 50
+          minItems: 1
+          title: Entries
+          type: array
+      required:
+      - entries
+      title: ClientLogBatch
+      type: object
+  securitySchemes:
+    OAuth2PasswordBearer:
+      type: oauth2
+      flows:
+        password:
+          scopes: {}
+          tokenUrl: /api/auth/token
+tags:
+- name: Авторизация
+  description: Регистрация, вход, JWT-токены
+- name: Профиль
+  description: Данные и настройки текущего пользователя
+- name: Колоды и карточки
+  description: Колоды, карточки с формулами, каталог, импорт
+- name: Обучение
+  description: Интервальное повторение SM-2, сводка, активность
+- name: Квизы
+  description: Проверка знаний с вариантами ответа
+- name: Учебные группы и чат
+  description: Группы, приглашения, общие колоды, чат
+- name: Личные сообщения
+  description: Переписка двух людей и «Поддержка»
+- name: Файлы
+  description: Картинки и документы для чата
+- name: Поиск
+  description: Полнотекстовый поиск по колодам, карточкам и сообщениям
+- name: Соревнования
+  description: 'Игра в группе: одни вопросы всем, очки за скорость, рейтинг'
+- name: Администрирование
+  description: Только для роли admin
+- name: Служебное
+  description: Проверка работоспособности, журнал браузера

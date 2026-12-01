@@ -1,0 +1,628 @@
+@use '../tokens' as *;
+@use '../mixins' as *;
+
+// ---------- таблицы (список колод — как главный экран Anki) ----------
+.table-wrap {
+  @include card-box;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-md);
+
+  th {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-subtle);
+    font-weight: 600;
+    text-align: left;
+    color: var(--heading);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  tr:last-child td {
+    border-bottom: 0;
+  }
+
+  tbody tr {
+    transition: background-color var(--ease);
+  }
+
+  tbody tr:hover {
+    background: var(--bg-subtle);
+  }
+
+  .n {
+    width: 1%;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .actions {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  &__title {
+    font-weight: 500;
+    color: var(--heading);
+
+    &:hover {
+      color: var(--primary);
+    }
+  }
+
+  &__sub {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--fs-sm);
+    color: var(--muted);
+  }
+
+  &--cards td {
+    vertical-align: top;
+    font-size: var(--fs-base);
+  }
+
+  abbr {
+    text-decoration: none;
+  }
+
+  // на телефоне колонки с числами ужимаются, а заголовки становятся сокращениями
+  @include phone-only {
+    &--decks {
+      th,
+      td {
+        padding: 10px var(--space-2);
+      }
+
+      th:first-child,
+      td:first-child {
+        padding-left: 14px;
+      }
+
+      th:last-child,
+      td:last-child {
+        padding-right: 14px;
+      }
+    }
+
+    // карточки на телефоне — стопкой: вопрос, под ним ответ, кнопки справа
+    &--cards {
+      display: block;
+
+      thead {
+        display: none;
+      }
+
+      tbody,
+      tr,
+      td {
+        display: block;
+      }
+
+      tr {
+        position: relative;
+        padding: var(--space-3) 14px;
+        border-bottom: 1px solid var(--border);
+
+        &:last-child {
+          border-bottom: 0;
+        }
+      }
+
+      td {
+        padding: 0;
+        border: 0;
+      }
+
+      td.n {
+        display: none;
+      }
+
+      td:nth-child(2) {
+        padding-right: 68px;
+        font-weight: 500;
+        color: var(--heading);
+      }
+
+      td:nth-child(3) {
+        margin-top: var(--space-1);
+        color: var(--muted);
+      }
+
+      td.actions {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: auto;
+      }
+    }
+  }
+}
+
+.studied-line {
+  margin-top: 14px;
+  font-size: var(--fs-md);
+  text-align: center;
+  color: var(--muted);
+}
+
+// ---------- метки ----------
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--space-2);
+  border-radius: 11px;
+  background: var(--bg-muted);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--nav);
+  white-space: nowrap;
+  vertical-align: middle;
+
+  &--primary {
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  &--danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  &--success {
+    background: var(--success-soft);
+    color: var(--success);
+  }
+
+  &--accent {
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 600;
+  }
+}
+
+button.tag {
+  @include reset-button;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 28px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  font-size: var(--fs-sm);
+  color: var(--nav);
+
+  &:hover {
+    color: var(--heading);
+    border-color: var(--muted);
+  }
+
+  &.active {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+}
+
+.tags {
+  @include flex(row, flex-start, center, 6px, wrap);
+}
+
+.badge-count {
+  @include flex(row, center, center);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+// ---------- аватар: инициалы в кружке ----------
+.avatar {
+  @include flex(row, center, center);
+  position: relative;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bg-muted);
+  color: var(--heading);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+
+  &--sm {
+    width: 28px;
+    height: 28px;
+    font-size: var(--fs-xs);
+  }
+
+  &--lg {
+    width: 56px;
+    height: 56px;
+    font-size: 20px;
+  }
+
+  &__dot {
+    @include status-dot(10px);
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    border: 2px solid var(--bg);
+    background: var(--review);
+  }
+}
+
+// аватарка-картинка (загружена в профиле) вместо инициалов
+.avatar--image {
+  background: transparent;
+
+  img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+}
+
+// «Поддержка» в личных сообщениях: значок вместо фотографии
+.avatar--support {
+  background: var(--primary-soft);
+  color: var(--primary);
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+// кнопка с аватаркой в шапке (меню пользователя)
+.avatar-btn {
+  @include reset-button;
+  border-radius: 50%;
+
+  .avatar {
+    transition: box-shadow var(--ease);
+  }
+
+  &:hover .avatar {
+    box-shadow: 0 0 0 2px var(--border-strong);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+// ---------- карточки-ссылки (как Card в документации) ----------
+.cards-grid {
+  @include flex(row, flex-start, stretch, var(--space-4), wrap);
+
+  > * {
+    flex: 1 1 100%;
+
+    @include tablet {
+      flex-basis: calc(50% - 8px);
+      max-width: calc(50% - 8px);
+    }
+  }
+}
+
+.link-card {
+  @include card-box;
+  position: relative;
+  @include flex(column, flex-start, flex-start, 6px);
+  padding: var(--space-4) 18px;
+  transition: border-color var(--ease);
+
+  &:hover {
+    border-color: var(--primary);
+  }
+
+  &__title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--heading);
+  }
+
+  &__text {
+    font-size: var(--fs-md);
+    line-height: 1.55;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  &__meta {
+    @include flex(row, flex-start, center, var(--space-2), wrap);
+    margin-top: var(--space-1);
+    font-size: var(--fs-sm);
+    color: var(--muted);
+  }
+
+  &__cover {
+    @include cover-link;
+  }
+
+  .btn,
+  .menu {
+    position: relative;
+    z-index: 2;
+  }
+}
+
+// ---------- простые списки ----------
+.list {
+  @include card-box;
+  overflow: hidden;
+
+  &__item {
+    position: relative;
+    @include flex(row, flex-start, center, var(--space-3));
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border);
+    font-size: var(--fs-md);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    &--link:hover {
+      background: var(--bg-subtle);
+    }
+  }
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+    @include flex(column, flex-start, flex-start, 2px);
+  }
+
+  &__title {
+    font-size: var(--fs-base);
+    font-weight: 500;
+    color: var(--heading);
+  }
+
+  &__meta {
+    max-width: 100%;
+    font-size: var(--fs-sm);
+    color: var(--muted);
+    @include truncate;
+  }
+
+  &__cover {
+    @include cover-link;
+    border-radius: 0;
+  }
+
+  // невидимая кнопка-обложка (выбор колоды в чате)
+  button.list__cover {
+    @include reset-button;
+    @include cover-link;
+    border-radius: 0;
+  }
+
+  .btn,
+  .menu,
+  .tag {
+    position: relative;
+    z-index: 2;
+  }
+}
+
+// ---------- календарь активности ----------
+.heatmap {
+  @include flex(column, flex-start, stretch, 6px);
+
+  &__scroll {
+    overflow-x: auto;
+    padding-bottom: var(--space-1);
+    direction: rtl; // прокрутка начинается с последних недель
+
+    > * {
+      direction: ltr;
+    }
+  }
+
+  &__scroll > div,
+  &__grid,
+  &__months {
+    width: max-content;
+  }
+
+  &__grid {
+    @include flex(row, flex-start, flex-start, 3px);
+  }
+
+  &__week {
+    @include flex(column, flex-start, flex-start, 3px);
+  }
+
+  &__day {
+    width: 11px;
+    height: 11px;
+    border-radius: 2px;
+    background: var(--heat-0);
+
+    &[data-level='1'] {
+      background: var(--heat-1);
+    }
+
+    &[data-level='2'] {
+      background: var(--heat-2);
+    }
+
+    &[data-level='3'] {
+      background: var(--heat-3);
+    }
+
+    &[data-level='4'] {
+      background: var(--heat-4);
+    }
+
+    &.is-future {
+      visibility: hidden;
+    }
+
+    // сегодняшний день — рамкой внутри клетки: снаружи она вылезала за край и обрезалась
+    &.is-today {
+      box-shadow: inset 0 0 0 1.5px var(--heading);
+    }
+  }
+
+  &__months {
+    @include flex(row, flex-start, flex-start, 3px);
+    height: 16px;
+
+    span {
+      width: 11px;
+      flex-shrink: 0; // иначе подписи месяцев сжимаются и наезжают друг на друга
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+  }
+
+  &__legend {
+    @include flex(row, flex-end, center, var(--space-1));
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+
+  @include tablet {
+    &__scroll > div,
+    &__grid,
+    &__months {
+      width: 100%;
+    }
+
+    &__week {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    &__grid &__day {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      max-width: 16px;
+    }
+
+    &__months span {
+      flex: 1 1 0;
+      width: auto;
+      min-width: 0;
+    }
+  }
+}
+
+// ---------- статистика колоды (цвета как в статистике Anki) ----------
+.breakdown {
+  @include flex(column, flex-start, stretch, 10px);
+
+  &__bar {
+    @include flex(row, flex-start, stretch);
+    height: 10px;
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--bg-muted);
+  }
+
+  &__legend {
+    @include flex(row, flex-start, center, var(--space-4), wrap);
+    font-size: var(--fs-md);
+
+    i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 6px;
+      border-radius: 50%;
+    }
+  }
+}
+
+// один смысл цветов везде: новые — синий, изучаемые — красный, выученные — зелёный
+.bg-new {
+  background: var(--new);
+}
+
+.bg-learning {
+  background: var(--learn);
+}
+
+.bg-mastered {
+  background: var(--review);
+}
+
+.bars {
+  @include flex(row, space-between, flex-end, var(--space-2));
+  height: 140px;
+  padding-top: 20px;
+
+  &__col {
+    @include flex(column, flex-end, center, 6px);
+    flex: 1;
+    height: 100%;
+    min-width: 0;
+  }
+
+  &__bar {
+    position: relative;
+    width: 100%;
+    min-height: 2px;
+    border-radius: 4px 4px 0 0;
+    background: var(--review);
+    opacity: 0.85;
+
+    &.is-today {
+      opacity: 1;
+    }
+  }
+
+  &__value {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -18px;
+    font-size: var(--fs-xs);
+    text-align: center;
+    color: var(--muted);
+  }
+
+  &__label {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+}
+
+.facts {
+  @include flex(row, flex-start, flex-start, var(--space-2) 28px, wrap);
+  font-size: var(--fs-md);
+  color: var(--muted);
+
+  b {
+    font-weight: 600;
+    color: var(--heading);
+  }
+}

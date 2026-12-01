@@ -1,0 +1,392 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+// ---------- шапка в одну строку: логотип, поиск, кнопки ----------
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-topbar);
+  background: var(--header-bg);
+  backdrop-filter: saturate(180%) blur(8px);
+  border-bottom: 1px solid var(--border);
+
+  &__row {
+    @include flex(row, space-between, center, var(--space-3));
+    height: 64px;
+    padding: 0 var(--space-4);
+
+    @include desktop {
+      padding: 0 var(--space-6);
+    }
+  }
+
+  &__left,
+  &__right {
+    @include flex(row, flex-start, center, 6px);
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  &__right {
+    justify-content: flex-end;
+  }
+
+  // На телефоне левая часть (☰ + логотип) шире половины экрана: делим место не поровну,
+  // а отдаём левой части столько, сколько ей нужно, — иначе логотип наезжает на кнопки справа
+  @include phone-only {
+    &__left {
+      flex: 0 0 auto;
+    }
+  }
+}
+
+.brand {
+  @include flex(row, flex-start, center, 10px);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--on-header);
+  white-space: nowrap;
+
+  svg {
+    flex-shrink: 0; // иначе Flexbox сжимает значок рядом с длинным названием
+    width: 26px;
+    height: 26px;
+    color: var(--primary);
+  }
+}
+
+.searchbox {
+  @include reset-button;
+  @include flex(row, flex-start, center, var(--space-2));
+  flex: 0 1 448px;
+  height: 38px;
+  padding: 0 var(--space-3) 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-size: var(--fs-md);
+  color: var(--muted);
+  cursor: text;
+  transition: border-color var(--ease);
+
+  &:hover {
+    border-color: var(--muted);
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  span {
+    flex: 1;
+    text-align: left;
+    @include truncate;
+  }
+
+  @include phone-only {
+    flex: 0 0 38px;
+    padding: 0;
+    justify-content: center;
+    border: 0;
+
+    span,
+    kbd {
+      display: none;
+    }
+  }
+}
+
+// кнопка с одной иконкой (шапка, закрытие меню, «+» в списке колод)
+.icon-btn {
+  @include icon-button;
+  position: relative;
+
+  &--sm {
+    width: 26px;
+    height: 26px;
+  }
+
+  // точка на кнопке меню: в спрятанном меню есть непрочитанные сообщения
+  &__dot {
+    @include status-dot(8px);
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    background: var(--primary);
+    box-shadow: 0 0 0 2px var(--page);
+  }
+}
+
+// ---------- тело: меню слева, статья, «на этой странице» справа ----------
+.docs {
+  @include flex(row, flex-start, flex-start);
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.sidebar {
+  position: sticky;
+  top: var(--header-h);
+  flex: 0 0 $sidebar-width;
+  height: calc(100vh - var(--header-h));
+  padding: var(--space-5) var(--space-4) 40px var(--space-5);
+  overflow-y: auto;
+  scrollbar-width: thin;
+
+  @include below-desktop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: var(--z-sidebar);
+    height: 100vh;
+    width: min(300px, 86vw);
+    padding-top: 20px;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+
+    &.is-open {
+      transform: none;
+      box-shadow: var(--shadow);
+    }
+  }
+
+  &__close {
+    margin: 0 0 var(--space-3) auto;
+  }
+}
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-backdrop);
+  background: var(--backdrop);
+
+  @include desktop {
+    display: none;
+  }
+}
+
+.side-nav {
+  @include flex(column, flex-start, stretch, 2px);
+
+  & + & {
+    margin-top: var(--space-5);
+  }
+
+  &__title {
+    @include flex(row, space-between, center, var(--space-2));
+    padding: 0 6px 0 var(--space-4);
+    margin-bottom: 6px;
+    font-size: var(--fs-md);
+    font-weight: 600;
+    color: var(--heading);
+
+    a:hover,
+    a.active {
+      color: var(--primary);
+    }
+  }
+
+  &__link {
+    @include flex(row, flex-start, center, 10px);
+    padding: 6px var(--space-3) 6px var(--space-4);
+    border-radius: var(--radius-lg);
+    font-size: var(--fs-md);
+    line-height: 24px;
+    color: var(--nav);
+    transition:
+      background-color var(--ease),
+      color var(--ease);
+
+    &:hover {
+      background: var(--bg-muted);
+      color: var(--heading);
+    }
+
+    &.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    span:first-of-type {
+      flex: 1;
+      min-width: 0;
+      @include truncate;
+    }
+  }
+
+  &__empty {
+    padding: 2px var(--space-4);
+    font-size: var(--fs-sm);
+    color: var(--muted);
+  }
+
+  // сколько карточек колоды ждут сегодня — тихое число справа
+  &__count {
+    font-size: var(--fs-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+}
+
+.docs__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  @include flex(row, flex-start, flex-start, var(--space-7));
+  padding: 28px var(--space-4) 80px;
+
+  @include tablet {
+    padding: 36px var(--space-6) 96px;
+  }
+
+  @include desktop {
+    padding-left: var(--space-7);
+  }
+}
+
+// страницы без меню слева (гости): статья по центру
+.docs__main--center {
+  justify-content: center;
+
+  @include desktop {
+    padding-left: var(--space-6);
+  }
+}
+
+.page {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: $content-width;
+
+  &--wide {
+    max-width: 1040px;
+  }
+}
+
+.toc {
+  display: none;
+
+  @include wide {
+    display: block;
+    position: sticky;
+    top: calc(var(--header-h) + 36px);
+    flex: 0 0 $toc-width;
+  }
+
+  &__title {
+    @include flex(row, flex-start, center, var(--space-2));
+    margin-bottom: var(--space-2);
+    font-size: var(--fs-md);
+    font-weight: 500;
+    color: var(--heading);
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  a {
+    display: block;
+    padding: var(--space-1) 0;
+    font-size: var(--fs-md);
+    line-height: 20px;
+    color: var(--nav);
+
+    &:hover {
+      color: var(--heading);
+    }
+
+    &.active {
+      color: var(--primary);
+    }
+  }
+}
+
+// ---------- заголовок статьи ----------
+.page-head {
+  margin-bottom: 28px;
+
+  &__crumb {
+    margin-bottom: var(--space-2);
+    font-size: var(--fs-md);
+    font-weight: 600;
+    color: var(--primary);
+
+    a:hover {
+      text-decoration: underline;
+    }
+  }
+
+  // заголовок и кнопки в одной строке; кнопки переносятся вниз, только когда им тесно
+  // (маленькое меню «…» остаётся справа от заголовка даже на телефоне)
+  &__row {
+    @include flex(row, space-between, flex-start, var(--space-3) var(--space-4), wrap);
+
+    > .h1 {
+      flex: 1 1 220px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__desc {
+    margin-top: 10px;
+    font-size: var(--fs-h3);
+    line-height: 28px;
+    color: var(--muted);
+  }
+
+  &__actions {
+    @include flex(row, flex-start, center, var(--space-2), wrap);
+    flex-shrink: 0;
+  }
+}
+
+.section {
+  margin-top: 40px;
+
+  &__head {
+    @include flex(row, space-between, center, var(--space-3), wrap);
+    margin-bottom: 14px;
+  }
+}
+
+// фокус после «К содержимому» не рисуем рамкой вокруг всей страницы
+main:focus {
+  outline: none;
+}
+
+// ---------- режим учёбы и квиза: только шапка ----------
+.focus {
+  min-height: 100vh;
+  @include flex(column);
+
+  &__main {
+    flex: 1;
+    @include flex(column);
+  }
+}
+
+// ---------- выбор языка в шапке (задание 7/2): глобус и код языка ----------
+.lang-btn {
+  width: auto;
+  gap: 4px;
+  padding: 0 var(--space-2);
+
+  &__code {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+}

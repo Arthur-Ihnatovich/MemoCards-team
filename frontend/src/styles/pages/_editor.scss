@@ -1,0 +1,105 @@
+@use '../tokens' as *;
+@use '../mixins' as *;
+
+// ---------- редактор карточки ----------
+.editor {
+  @include flex(column, flex-start, stretch, 28px);
+
+  @include desktop {
+    flex-direction: row;
+  }
+
+  &__form {
+    flex: 1.4;
+    min-width: 0;
+    @include flex(column, flex-start, stretch, 20px);
+  }
+
+  &__preview {
+    flex: 1;
+    min-width: 0;
+    @include flex(column, flex-start, stretch, var(--space-3));
+
+    @include desktop {
+      position: sticky;
+      top: calc(var(--header-h) + 24px);
+      align-self: flex-start;
+    }
+  }
+}
+
+.side-editor__input {
+  font-family: $font-mono;
+  font-size: var(--fs-md) !important;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+}
+
+.formula-bar {
+  @include flex(row, flex-start, center, 2px, wrap);
+  padding: var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--bg-subtle);
+
+  &__btn {
+    @include icon-button(30px, 16px);
+    min-width: 30px;
+    width: auto;
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-sm);
+    color: var(--heading);
+
+    .katex {
+      font-size: 1em;
+    }
+  }
+
+  &__select {
+    height: 30px;
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    font-size: var(--fs-sm);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--bg-muted);
+    }
+  }
+}
+
+// ---------- импорт ----------
+.import {
+  @include flex(column, flex-start, stretch, 28px);
+
+  @include desktop {
+    flex-direction: row;
+  }
+
+  &__input,
+  &__preview {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__textarea textarea {
+    font-family: $font-mono;
+    font-size: var(--fs-sm);
+    min-height: 260px !important;
+  }
+
+  &__errors li + li {
+    margin-top: 2px;
+  }
+
+  // нумерованный список «как это работает» внутри плашки
+  &__steps {
+    margin-top: var(--space-1);
+    padding-left: 18px;
+    list-style: decimal;
+  }
+}

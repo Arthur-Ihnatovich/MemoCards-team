@@ -1,0 +1,170 @@
+@use 'tokens' as *;
+
+// ---------- точки перелома ----------
+@mixin tablet {
+  @media (min-width: $bp-tablet) {
+    @content;
+  }
+}
+
+@mixin desktop {
+  @media (min-width: $bp-desktop) {
+    @content;
+  }
+}
+
+@mixin wide {
+  @media (min-width: $bp-wide) {
+    @content;
+  }
+}
+
+@mixin phone-only {
+  @media (max-width: ($bp-tablet - 1px)) {
+    @content;
+  }
+}
+
+@mixin below-desktop {
+  @media (max-width: ($bp-desktop - 1px)) {
+    @content;
+  }
+}
+
+// ---------- раскладка ----------
+// Flexbox — основа всей раскладки приложения
+@mixin flex($direction: row, $justify: flex-start, $align: stretch, $gap: 0, $wrap: nowrap) {
+  display: flex;
+  flex-direction: $direction;
+  justify-content: $justify;
+  align-items: $align;
+  flex-wrap: $wrap;
+  @if $gap != 0 {
+    gap: $gap;
+  }
+}
+
+// ---------- общие «кирпичики» внешнего вида ----------
+// Блок-«карточка»: рамка, большое скругление, белая поверхность.
+// В «Розе» у неё появляется тень (--card-shadow), в «Классике» тени нет.
+@mixin card-box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  box-shadow: var(--card-shadow);
+}
+
+// Серая полоска-заголовок в верхней части карточки (подпись стороны, название колоды…)
+@mixin strip-head {
+  @include flex(row, space-between, center, var(--space-2));
+  padding: var(--space-2) 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-subtle);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+// Подсветка поля ввода в фокусе (одна на все поля, поиск и чат)
+@mixin input-focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+// Кнопка с одной иконкой без рамки (шапка, закрытие, удаление сообщения…)
+@mixin icon-button($size: 36px, $icon: 18px) {
+  @include reset-button;
+  @include flex(row, center, center);
+  flex-shrink: 0;
+  width: $size;
+  height: $size;
+  border-radius: var(--radius);
+  color: var(--nav);
+  transition:
+    background-color var(--ease),
+    color var(--ease);
+
+  &:hover {
+    background: var(--bg-muted);
+    color: var(--heading);
+  }
+
+  svg {
+    width: $icon;
+    height: $icon;
+  }
+}
+
+// Полоска под активной вкладкой (вкладки разделов в шапке и вкладки внутри страницы)
+@mixin active-underline {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+
+// Кружок-индикатор состояния (онлайн, соединение)
+@mixin status-dot($size: 8px) {
+  display: inline-block;
+  flex-shrink: 0;
+  width: $size;
+  height: $size;
+  border-radius: 50%;
+}
+
+// Невидимая ссылка, растянутая на весь блок: весь блок кликабелен,
+// а кнопки внутри поднимаются выше неё (z-index: 2)
+@mixin cover-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+// Крутящийся индикатор загрузки (анимация spin объявлена в components/_controls.scss)
+@mixin spinner($size: 16px, $color: var(--muted)) {
+  width: $size;
+  height: $size;
+  border: 2px solid $color;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@mixin focus-ring {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@mixin visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@mixin reset-button {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

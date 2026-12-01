@@ -1,0 +1,61 @@
+@use '../tokens' as *;
+@use '../mixins' as *;
+
+// ---------- введение (главная для гостей) ----------
+.demo-card {
+  @include card-box;
+  overflow: hidden;
+
+  &__deck {
+    @include strip-head;
+  }
+
+  &__body {
+    padding: 28px 20px;
+    min-height: 170px;
+    text-align: center;
+    font-size: 20px;
+    color: var(--heading);
+
+    hr {
+      margin: 18px auto;
+      max-width: 420px;
+      border: 0;
+      border-top: 1px solid var(--border-strong);
+    }
+  }
+
+  &__foot {
+    @include flex(column, center, center, var(--space-2));
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-subtle);
+  }
+
+  // что произойдёт с карточкой после ответа — одна строка под кнопками
+  &__hint {
+    min-height: 20px;
+    font-size: var(--fs-sm);
+    color: var(--muted);
+    text-align: center;
+  }
+}
+
+// три коротких раздела «что внутри»
+.intro-list {
+  @include flex(column, flex-start, stretch, 20px);
+
+  h3 {
+    margin-bottom: var(--space-1);
+  }
+}
+
+.auth-form {
+  max-width: 420px;
+}
+
+.auth-switch {
+  margin-top: 20px;
+  font-size: var(--fs-md);
+  color: var(--muted);
+}

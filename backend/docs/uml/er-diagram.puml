@@ -1,0 +1,273 @@
+@startuml er-diagram
+' Сгенерировано: python -m scripts.export_er (не редактируйте вручную)
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+
+entity "card_progress" as card_progress {
+  * user_id : uuid <<PK, FK>>
+  * card_id : uuid <<PK, FK>>
+  --
+  * state : varchar(16)
+  * step : smallint
+  * ease : double precision
+  * interval_days : integer
+  * repetitions : integer
+  * lapses : integer
+  * is_leech : boolean
+  * due_at : timestamptz
+  last_reviewed_at : timestamptz
+  * created_at : timestamptz
+}
+
+entity "cards" as cards {
+  * id : uuid <<PK>>
+  --
+  * deck_id : uuid <<FK>>
+  * front : text
+  * back : text
+  * position : integer
+  search_vector : tsvector
+  * updated_at : timestamptz
+  * created_at : timestamptz
+}
+
+entity "chat_messages" as chat_messages {
+  * id : uuid <<PK>>
+  --
+  group_id : uuid <<FK>>
+  recipient_id : uuid <<FK>>
+  sender_id : uuid <<FK>>
+  * kind : varchar(16)
+  * body : text
+  attachment : jsonb
+  deleted_at : timestamptz
+  deleted_by : uuid <<FK>>
+  read_at : timestamptz
+  search_vector : tsvector
+  * created_at : timestamptz
+}
+
+entity "deck_tags" as deck_tags {
+  * deck_id : uuid <<PK, FK>>
+  * tag_id : integer <<PK, FK>>
+  --
+}
+
+entity "decks" as decks {
+  * id : uuid <<PK>>
+  --
+  * owner_id : uuid <<FK>>
+  * title : varchar(120)
+  * description : text
+  * visibility : varchar(16)
+  * is_hidden : boolean
+  source_deck_id : uuid <<FK>>
+  search_vector : tsvector
+  * updated_at : timestamptz
+  * created_at : timestamptz
+}
+
+entity "email_codes" as email_codes {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * purpose : varchar(16)
+  * email : varchar(255)
+  * code_hash : varchar(64)
+  * token_hash : varchar(64)
+  * attempts : smallint
+  * created_at : timestamptz
+  * expires_at : timestamptz
+  used_at : timestamptz
+}
+
+entity "group_decks" as group_decks {
+  * group_id : uuid <<PK, FK>>
+  * deck_id : uuid <<PK, FK>>
+  --
+  added_by : uuid <<FK>>
+  * added_at : timestamptz
+}
+
+entity "group_members" as group_members {
+  * group_id : uuid <<PK, FK>>
+  * user_id : uuid <<PK, FK>>
+  --
+  * role : varchar(16)
+  * joined_at : timestamptz
+  last_read_at : timestamptz
+}
+
+entity "moderation_actions" as moderation_actions {
+  * id : uuid <<PK>>
+  --
+  admin_id : uuid <<FK>>
+  * action : varchar(32)
+  target_user_id : uuid <<FK>>
+  target_deck_id : uuid
+  target_card_id : uuid
+  * target_label : varchar(200)
+  * reason : text
+  * created_at : timestamptz
+}
+
+entity "quiz_attempts" as quiz_attempts {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * deck_id : uuid <<FK>>
+  finished_at : timestamptz
+  * score : integer
+  * total : integer
+  * created_at : timestamptz
+}
+
+entity "quiz_items" as quiz_items {
+  * id : uuid <<PK>>
+  --
+  * attempt_id : uuid <<FK>>
+  * position : integer
+  card_id : uuid <<FK>>
+  * prompt : text
+  * options : jsonb
+  * correct_index : smallint
+  chosen_index : smallint
+  is_correct : boolean
+}
+
+entity "refresh_tokens" as refresh_tokens {
+  * jti : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * created_at : timestamptz
+  * expires_at : timestamptz
+  revoked_at : timestamptz
+  replaced_by : uuid
+}
+
+entity "review_log" as review_log {
+  * id : bigint <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  card_id : uuid <<FK>>
+  deck_id : uuid <<FK>>
+  * quality : smallint
+  * state : varchar(16)
+  * interval_before_days : integer
+  * interval_days : integer
+  * ease : double precision
+  elapsed_ms : integer
+  before : jsonb
+  * reviewed_at : timestamptz
+}
+
+entity "room_players" as room_players {
+  * room_id : uuid <<PK, FK>>
+  * user_id : uuid <<PK, FK>>
+  --
+  * joined_at : timestamptz
+  * score : integer
+  * correct_count : smallint
+  place : smallint
+}
+
+entity "rooms" as rooms {
+  * id : uuid <<PK>>
+  --
+  * group_id : uuid <<FK>>
+  deck_id : uuid <<FK>>
+  * deck_title : varchar(120)
+  host_id : uuid <<FK>>
+  * status : varchar(16)
+  * question_count : smallint
+  * seconds_per_question : smallint
+  questions : jsonb
+  started_at : timestamptz
+  finished_at : timestamptz
+  * created_at : timestamptz
+}
+
+entity "study_groups" as study_groups {
+  * id : uuid <<PK>>
+  --
+  * name : varchar(80)
+  * description : text
+  * subject : varchar(60)
+  * owner_id : uuid <<FK>>
+  * invite_code : varchar(16)
+  * created_at : timestamptz
+}
+
+entity "tags" as tags {
+  * id : integer <<PK>>
+  --
+  * name : varchar(40)
+}
+
+entity "uploads" as uploads {
+  * id : uuid <<PK>>
+  --
+  owner_id : uuid <<FK>>
+  * kind : varchar(16)
+  * mime : varchar(100)
+  * size_bytes : integer
+  * original_name : varchar(255)
+  * created_at : timestamptz
+}
+
+entity "users" as users {
+  * id : uuid <<PK>>
+  --
+  * email : varchar(255)
+  * password_hash : varchar(255)
+  * display_name : varchar(60)
+  avatar_url : varchar(500)
+  * role : varchar(16)
+  * status : varchar(16)
+  * daily_new_limit : integer
+  * daily_review_limit : integer
+  * timezone : varchar(64)
+  * answer_buttons : smallint
+  last_login_at : timestamptz
+  * language : varchar(2)
+  email_verified_at : timestamptz
+  * updated_at : timestamptz
+  * created_at : timestamptz
+}
+
+users ||--o{ card_progress : user_id
+cards ||--o{ card_progress : card_id
+decks ||--o{ cards : deck_id
+study_groups |o--o{ chat_messages : group_id
+users |o--o{ chat_messages : recipient_id
+users |o--o{ chat_messages : sender_id
+users |o--o{ chat_messages : deleted_by
+decks ||--o{ deck_tags : deck_id
+tags ||--o{ deck_tags : tag_id
+users ||--o{ decks : owner_id
+decks |o--o{ decks : source_deck_id
+users ||--o{ email_codes : user_id
+study_groups ||--o{ group_decks : group_id
+decks ||--o{ group_decks : deck_id
+users |o--o{ group_decks : added_by
+study_groups ||--o{ group_members : group_id
+users ||--o{ group_members : user_id
+users |o--o{ moderation_actions : admin_id
+users |o--o{ moderation_actions : target_user_id
+users ||--o{ quiz_attempts : user_id
+decks ||--o{ quiz_attempts : deck_id
+quiz_attempts ||--o{ quiz_items : attempt_id
+cards |o--o{ quiz_items : card_id
+users ||--o{ refresh_tokens : user_id
+users ||--o{ review_log : user_id
+cards |o--o{ review_log : card_id
+decks |o--o{ review_log : deck_id
+rooms ||--o{ room_players : room_id
+users ||--o{ room_players : user_id
+study_groups ||--o{ rooms : group_id
+decks |o--o{ rooms : deck_id
+users |o--o{ rooms : host_id
+users ||--o{ study_groups : owner_id
+users |o--o{ uploads : owner_id
+@enduml
